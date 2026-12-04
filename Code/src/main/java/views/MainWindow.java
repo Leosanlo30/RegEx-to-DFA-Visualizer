@@ -31,10 +31,10 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
-import models.Automaton.DFA;
 import models.Automaton.State;
-import models.persistencia.AutomatonJsonManager;
+import models.persistencia.JsonRepository;
 import models.persistencia.RegexFileReader;
+import models.persistencia.Repository;
 import views.automaton.AutomatonPanel;
 import views.table.TransitionTable;
 import views.table.TransitionTableModel;
@@ -51,6 +51,7 @@ public class MainWindow extends JFrame {
     private static final int REGEX_COLUMNS = 28;
 
     private final Converter converter;
+    private final Repository<ConversionResult> repository = new JsonRepository();
     private final JTextField regexField = new JTextField(REGEX_COLUMNS);
     private final AutomatonPanel automatonPanel = new AutomatonPanel();
     private final SectionPanel diagramSection = new SectionPanel(DIAGRAM_TITLE, automatonPanel);
@@ -260,10 +261,9 @@ public class MainWindow extends JFrame {
 
     private void loadConversion(File file) {
         try {
-            DFA dfa = AutomatonJsonManager.loadDFA(file.getPath());
-            requireComplete(dfa);
-            regexField.setText("");
-            showResult(ConversionResult.ofMinimal("", dfa), "Conversión cargada desde " + file.getName() + ".");
+            ConversionResult loaded = repository.load(file);
+            regexField.setText(loaded.regex());
+            showResult(loaded, "Conversión cargada desde " + file.getName() + ".");
         } catch (FileFormatException ex) {
             showFileError("No se pudo abrir la conversión", ex);
         }
@@ -273,19 +273,12 @@ public class MainWindow extends JFrame {
         if (current == null) return;
         fileDialogs.save(this, FileDialogs.CONVERSION_FILES, FileDialogs.JSON).ifPresent(file -> {
             try {
-                AutomatonJsonManager.saveDFA(current.minimalDfa(), file.getPath());
+                repository.save(current, file);
                 statusBar.setMessage("Conversión guardada en " + file.getName() + ".");
             } catch (FileFormatException ex) {
                 showFileError("No se pudo guardar la conversión", ex);
             }
         });
-    }
-
-    // Gson puede crear un DFA con campos nulos si el .json no tiene la forma esperada
-    private static void requireComplete(DFA dfa) {
-        boolean complete = dfa.getInitial_state() != null && dfa.getStates() != null && dfa.getAlphabet() != null
-                && dfa.getFinal_states() != null && dfa.getDelta() != null;
-        if (!complete) throw new FileFormatException("El archivo .json no corresponde a un autómata válido");
     }
 
     private void showFileError(String title, FileFormatException ex) {
