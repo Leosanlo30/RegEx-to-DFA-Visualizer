@@ -3,8 +3,7 @@ package controllers;
 import controllers.Exceptions.RegexSyntaxException;
 
 // Contrato entre la interfaz y la lógica de conversión.
-// La UI solo depende de esta interfaz; cuando exista el convertidor real (Thompson + subconjuntos + minimización)
-// basta con cambiar la implementación que se pasa en views.Main.
+// La UI solo depende de esta interfaz; la implementación (RegexConverter) se elige en views.Main.
 
 public interface Converter {
 

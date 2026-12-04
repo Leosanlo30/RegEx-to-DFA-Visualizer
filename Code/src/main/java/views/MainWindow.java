@@ -167,9 +167,6 @@ public class MainWindow extends JFrame {
             showResult(converter.convert(regex), "Conversión lista.");
         } catch (RegexSyntaxException ex) {
             showSyntaxError(regex, ex);
-        } catch (UnsupportedOperationException ex) {
-            statusBar.setMessage(ex.getMessage());
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Conversión no disponible", JOptionPane.INFORMATION_MESSAGE);
         }
     }
 

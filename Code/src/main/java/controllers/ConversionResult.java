@@ -5,7 +5,7 @@ import models.Automaton.DFA;
 import models.Automaton.NFA;
 
 // Resultado de convertir una ER. nfa y dfa son opcionales (null) cuando solo se conoce el AFD mínimo,
-// por ejemplo al cargar un .json o con el convertidor de ejemplo.
+// por ejemplo al cargar un .json.
 
 public record ConversionResult(String regex, NFA nfa, DFA dfa, DFA minimalDfa) {
 

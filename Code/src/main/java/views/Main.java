@@ -1,6 +1,6 @@
 package views;
 
-import controllers.SampleConverter;
+import controllers.RegexConverter;
 import javax.swing.SwingUtilities;
 
 public class Main {
@@ -12,8 +12,7 @@ public class Main {
 
         SwingUtilities.invokeLater(() -> {
             Theme.install();
-            // TODO: reemplazar SampleConverter por el convertidor real cuando esté listo
-            MainWindow window = new MainWindow(new SampleConverter());
+            MainWindow window = new MainWindow(new RegexConverter());
             window.setVisible(true);
         });
     }

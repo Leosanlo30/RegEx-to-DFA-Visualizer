@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class SimulationTraceTest {
 
-    private final DFA dfa = new SampleConverter().convert("a*b").minimalDfa();
+    private final DFA dfa = new RegexConverter().convert("a*b").minimalDfa();
 
     @Test
     void run_acceptedInput_recordsEveryVisitedState() {
