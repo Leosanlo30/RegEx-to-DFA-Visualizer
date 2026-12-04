@@ -8,11 +8,11 @@ Clases según [UML.md](../UML.md).
 ```mermaid
 flowchart TD
     A([Inicio]) --> B[/regex ← texto del campo de entrada/]
-    B --> C[currentResult ← converter.convert regex]
-    C --> D{¿Se lanzó RegexInvalidException?}
+    B --> C[current ← converter.convert regex]
+    C --> D{¿Se lanzó RegexSyntaxException?}
     D -- Sí --> E[/Mostrar mensaje de error<br/>con la posición del fallo/]
-    D -- No --> F[AutomatonRenderer.draw currentResult.minimalDfa]
-    F --> G[Actualizar TransitionsTableModel<br/>con currentResult.minimalDfa]
+    D -- No --> F[AutomatonPanel.setDfa current.minimalDfa]
+    F --> G[Actualizar TransitionTableModel<br/>con current.minimalDfa]
     G --> H[/Mostrar diagrama y tabla/]
     E --> Z([Fin])
     H --> Z
@@ -33,4 +33,4 @@ flowchart TD
     I --> Z([Fin])
 ```
 
-> `Lexer` y `Parser` lanzan `RegexInvalidException`; `convert` no la atrapa, la propaga a `MainWindow`.
+> `Lexer` y `Parser` lanzan `RegexSyntaxException`; `convert` no la atrapa, la propaga a `MainWindow`.

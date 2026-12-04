@@ -2,231 +2,261 @@
 
 Software-design document for **Regex DFA Visualizer**. Covers the package layout, the classes with their attributes and methods, and how inheritance, polymorphism, and interfaces are applied.
 
-Visibility notation used throughout: `+` public, `-` private, `#` protected. Getters, setters, and constructors are omitted.
+Visibility notation used throughout: `+` public, `-` private, `#` protected. Getters, setters, and constructors are omitted. Class and method names are the ones used in the code.
 
 ## 1. Class breakdown by package
 
-### `modelo` — Automata and syntax tree
+### `models.Automaton` — Finite automata
 
-#### `Autómata` (abstract base)
-
-| Visibility | Member |
-|------------|--------|
-| `#` | `estados` |
-| `#` | `alfabeto` |
-| `#` | `inicial` |
-| `#` | `finales` |
-| `+` | `agregarEstado(e : Estado)` |
-| `+` | `marcarFinal(e : Estado)` |
-| `+` | `esFinal(e : Estado)` |
-| `+` | `acepta(cadena : String)` |
-
-#### `Simulable` «interface»
+#### `Automaton` (abstract base)
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `acepta(cadena : String)` |
+| `#` | `states` |
+| `#` | `alphabet` |
+| `#` | `initial_state` |
+| `#` | `final_states` |
+| `#` | `nextId` |
+| `+` | `newState()` |
+| `+` | `addState(s : State)` |
+| `+` | `hasState(s : State)` |
+| `+` | `markFinals(s : State)` |
+| `+` | `isFinal(s : State)` |
+| `+` | `accepts(input : String)` (abstract) |
 
-#### `AFN`
+#### `Simul` «interface»
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `accepts(input : String)` |
+
+#### `NFA`
 
 | Visibility | Member |
 |------------|--------|
 | `+` | `EPSILON` |
 | `-` | `delta` |
-| `+` | `nuevoEstado()` |
-| `+` | `agregarTransicion(o : Estado, c : char, d : Estado)` |
-| `+` | `cerraduraEpsilon(s : Set<Estado>)` |
-| `+` | `mover(s : Set<Estado>, c : char)` |
-| `+` | `acepta(cadena : String)` |
+| `+` | `addTransition(s : State, c : char, d : State)` |
+| `+` | `epsilonClosure(set : Set<State>)` |
+| `+` | `move(set : Set<State>, c : char)` |
+| `+` | `accepts(input : String)` |
 
-#### `AFD`
+#### `DFA`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `delta` |
-| `+` | `agregarTransicion(o : Estado, c : char, d : Estado)` |
-| `+` | `transicion(e : Estado, c : char)` |
-| `+` | `completar()` |
-| `+` | `acepta(cadena : String)` |
+| `+` | `addTransition(s : State, c : char, d : State)` |
+| `+` | `transition(s : State, c : char)` |
+| `+` | `complete()` |
+| `+` | `accepts(input : String)` |
 
-#### `Estado`
+#### `State`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `id` |
 | `+` | `equals(o : Object)` |
 | `+` | `hashCode()` |
+| `+` | `toString()` |
 
-#### `Fragmento`
+#### `Fragment`
 
 | Visibility | Member |
 |------------|--------|
-| `-` | `inicio` |
-| `-` | `fin` |
+| `-` | `start` |
+| `-` | `end` |
 
-#### Syntax-tree node classes
+### `models.Regex` — Syntax tree
 
 | Class | Attributes | Methods |
 |-------|------------|---------|
-| `NodoRegex` (abstract base) | — | `+construirAFN(afn : AFN)` |
-| `NodoSimbolo` | `-simbolo` | `+construirAFN(afn : AFN)` |
-| `NodoEpsilon` | — | `+construirAFN(afn : AFN)` |
-| `NodoUnion` | `-izq`, `-der` | `+construirAFN(afn : AFN)` |
-| `NodoConcatenacion` | `-izq`, `-der` | `+construirAFN(afn : AFN)` |
-| `NodoKleene` | `-hijo` | `+construirAFN(afn : AFN)` |
+| `RegexNode` (abstract base) | — | `+buildNFA(nfa : NFA)` |
+| `SymbolNode` | `-symbol` | `+buildNFA(nfa : NFA)` |
+| `EpsilonNode` | — | `+buildNFA(nfa : NFA)` |
+| `UnionNode` | `-left`, `-right` | `+buildNFA(nfa : NFA)` |
+| `ConcatenationNode` | `-left`, `-right` | `+buildNFA(nfa : NFA)` |
+| `KleeneNode` | `-child` | `+buildNFA(nfa : NFA)` |
 
-### `logica` — Conversion algorithms
+### `controllers` — Conversion algorithms
 
 #### `Lexer`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `regex` |
-| `+` | `tokenizar()` |
-| `-` | `insertarConcatenacion(tokens : List<Token>)` |
+| `+` | `tokenize()` |
+| `-` | `insertConcatenation(tokens : List<Token>)` |
 
 #### `Parser`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `tokens` |
-| `+` | `parsear()` |
-| `+` | `aPostfija()` |
-| `-` | `construirArbol(postfija : List<Token>)` |
-| `-` | `precedencia(tipo : TipoToken)` |
+| `+` | `parse()` |
+| `-` | `checkSyntax()` |
+| `+` | `toPostfix()` |
+| `-` | `buildTree(postfix : List<Token>)` |
+| `-` | `precedence(type : TokenType)` |
 
-#### `Token`
-
-| Visibility | Member |
-|------------|--------|
-| `-` | `tipo` |
-| `-` | `valor` |
-| `-` | `posicion` |
-
-#### `TipoToken` «enumeration»
-
-Values: `SÍMBOLO`, `EPSILON`, `UNIÓN`, `CONCAT`, `KLEENE`, `PAR_IZQ`, `PAR_DER`.
-
-#### `Convertidor` «interface»
+#### `Token` (record)
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `convertir(regex : String)` |
+| `-` | `type` |
+| `-` | `value` |
+| `-` | `position` |
 
-#### `ConvertidorRegex`
+#### `TokenType` «enumeration»
+
+Values: `SYMBOL`, `EPSILON`, `UNION`, `CONCAT`, `KLEENE`, `LEFT_PAREN`, `RIGHT_PAREN`.
+
+#### `Converter` «interface»
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `convert(regex : String)` |
+
+#### `RegexConverter`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `thompson` |
-| `-` | `subconjuntos` |
-| `-` | `minimizador` |
-| `+` | `convertir(regex : String)` |
+| `-` | `subsets` |
+| `-` | `minimizer` |
+| `+` | `convert(regex : String)` |
 
-#### `ConvertidorThompson`
-
-| Visibility | Member |
-|------------|--------|
-| `+` | `construir(raiz : NodoRegex)` |
-
-#### `ConstructorSubconjuntos`
+#### `ThompsonConverter`
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `determinizar(afn : AFN)` |
+| `+` | `build(root : RegexNode)` |
 
-#### `Minimizador`
+#### `SubsetConstructor`
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `minimizar(afd : AFD)` |
+| `+` | `determinize(nfa : NFA)` |
 
-#### `ResultadoConversion`
+#### `Minimizer`
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `minimize(dfa : DFA)` |
+
+#### `ConversionResult` (record)
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `regex` |
-| `-` | `afn` |
-| `-` | `afd` |
-| `-` | `afdMinimo` |
+| `-` | `nfa` |
+| `-` | `dfa` |
+| `-` | `minimalDfa` |
+| `+` | `ofMinimal(regex : String, minimalDfa : DFA)` (static) |
+| `+` | `hasPipeline()` |
 
-### `persistencia` — Saving and loading conversions
-
-#### `Repositorio<T>` «interface»
+#### `SimulationTrace` (record)
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `guardar(obj : T, archivo : File)` |
-| `+` | `cargar(archivo : File)` |
+| `-` | `input` |
+| `-` | `path` |
+| `-` | `accepted` |
+| `-` | `stuckAt` |
+| `+` | `run(dfa : DFA, input : String)` (static) |
 
-#### `RepositorioJson`
+### `models.persistencia` — Saving and loading files
+
+#### `Repository<T>` «interface»
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `save(obj : T, file : File)` |
+| `+` | `load(file : File)` |
+
+#### `JsonRepository`
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `gson` |
-| `+` | `guardar(r : ResultadoConversion, archivo : File)` |
-| `+` | `cargar(archivo : File)` |
+| `+` | `save(result : ConversionResult, file : File)` |
+| `+` | `load(file : File)` |
 
-### `Exceptions` — Custom program errors
+#### `RegexFileReader`
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `readRegex(filePath : String)` (static) |
+
+### `controllers.Exceptions` — Custom program errors
 
 | Class | Attributes |
 |-------|------------|
-| `RegexInvalidaException` | `-posicion` |
-| `ArchivoCorruptoException` | `-ruta` |
+| `RegexSyntaxException` | `-errortype`, `-position` |
+| `FileFormatException` | — |
+| `AutomatonException` | — |
+| `InvalidAlphabetException` | `-invalidSymbol` |
+| `InvalidPathException` | — |
 
-### `interfaz` — Graphical user interface
+### `views` — Graphical user interface
 
-#### `VentanaPrincipal`
-
-| Visibility | Member |
-|------------|--------|
-| `-` | `convertidor` |
-| `-` | `repositorio` |
-| `-` | `resultadoActual` |
-| `-` | `alConvertir()` |
-| `-` | `alProbarCadena()` |
-| `-` | `alGuardar()` |
-| `-` | `alCargar()` |
-
-#### `MenuSintaxis`
+#### `MainWindow`
 
 | Visibility | Member |
 |------------|--------|
-| `-` | `campoDestino` |
-| `+` | `insertar(texto : String)` |
+| `-` | `converter` |
+| `-` | `repository` |
+| `-` | `current` |
+| `-` | `onConvert()` |
+| `-` | `onTestString(input : String)` |
+| `-` | `onSave()` |
+| `-` | `onOpenConversion()` |
 
-#### `ModeloTablaTransiciones`
-
-| Visibility | Member |
-|------------|--------|
-| `-` | `afd` |
-| `+` | `getValueAt(fila : int, col : int)` |
-
-#### `RenderizadorAutomata`
+#### `SyntaxMenu`
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `dibujar(afd : AFD)` |
+| `-` | `target` |
+| `+` | `insert(text : String)` |
+
+#### `TransitionTableModel` (`views.table`)
+
+| Visibility | Member |
+|------------|--------|
+| `-` | `dfa` |
+| `+` | `setDfa(dfa : DFA)` |
+| `+` | `getValueAt(row : int, column : int)` |
+
+#### `AutomatonPanel` (`views.automaton`)
+
+| Visibility | Member |
+|------------|--------|
+| `+` | `setDfa(dfa : DFA)` |
+| `+` | `setActiveState(state : State)` |
+
+The other view classes (`Main`, `MainMenuBar`, `StatusBar`, `StringTestPanel`, `SimulationPlayer`, `SectionPanel`, `FileDialogs`, `Theme`, `AutomatonLayout`, `TransitionTable`) are helpers of `MainWindow`.
 
 ## 2. UML diagrams
 
-See `DiagramaUMLPOO.pdf` for the full class-diagram artifact.
+- [`UML.md`](UML.md) — class diagram, by package.
+- [`diagramas/`](diagramas/README.md) — flowcharts of every algorithm and model method, with an explanation of each one.
 
 ## 3. Inheritance, polymorphism, and interfaces
 
 ### 3.1 Inheritance
 
-- **`Autómata`** is the base class for finite automata. Two types inherit from it: the non-deterministic finite automaton (**AFN**) and the deterministic finite automaton (**AFD**). Both share the states, the alphabet, the initial state, and the accepting states; each one defines its own transitions.
-- **`NodoRegex`** represents a part of the regular expression. Five node types inherit from it: symbol, empty string, union, concatenation, and Kleene star.
-- **Exceptions:** `RegexInvalidaException` and `ArchivoCorruptoException` extend Java's `Exception` class.
-- **GUI:** the main window, the syntax menu, and the table model extend Swing components (`JFrame`, `JMenu`, and `AbstractTableModel`).
+- **`Automaton`** is the base class for finite automata. Two types inherit from it: the non-deterministic finite automaton (**`NFA`**) and the deterministic finite automaton (**`DFA`**). Both share the states, the alphabet, the initial state, the accepting states and `newState()`; each one defines its own transitions.
+- **`RegexNode`** represents a part of the regular expression. Five node types inherit from it: symbol, empty string, union, concatenation, and Kleene star.
+- **Exceptions:** the five custom exceptions extend Java's `RuntimeException`, so model methods don't need `throws` clauses and the UI catches the ones it needs to report.
+- **GUI:** the main window, the syntax menu, the diagram panel and the table model extend Swing components (`JFrame`, `JMenu`, `JPanel`, and `AbstractTableModel`).
 
 ### 3.2 Polymorphism
 
-- **NFA construction:** every regex node exposes `construirAFN()`, but each node type builds its share of the automaton differently. The program walks the syntax tree calling the same method without needing to know which concrete node it is dealing with.
-- **String evaluation:** both the AFN and the AFD expose `acepta()`, but each one evaluates the string in its own way — the AFN can be in several states at once, the AFD only in one.
+- **NFA construction:** every regex node exposes `buildNFA()`, but each node type builds its share of the automaton differently. `ThompsonConverter` calls it on the root, and each node calls it on its children without needing to know which concrete node it is dealing with.
+- **String evaluation:** both `NFA` and `DFA` expose `accepts()`, but each one evaluates the string in its own way — the NFA can be in several states at once, the DFA only in one.
 
 ### 3.3 Interfaces
 
-- **`Simulable`** — defines the ability to evaluate a string. Implemented by the automata.
-- **`Convertidor`** — defines the operation of converting a regular expression into an automaton.
-- **`Repositorio`** — defines how a conversion is saved and loaded; implemented over JSON.
+- **`Simul`** — defines the ability to evaluate a string. Implemented by the automata.
+- **`Converter`** — defines the operation of converting a regular expression into an automaton. `MainWindow` depends only on this interface; `views.Main` passes it a `RegexConverter`.
+- **`Repository<T>`** — defines how an object is saved to and loaded from a file; `JsonRepository` implements it for `ConversionResult` over JSON.

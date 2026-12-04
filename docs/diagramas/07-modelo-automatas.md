@@ -29,18 +29,18 @@ flowchart TD
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿s es null?}
-    B -- Sí --> ERR[/Lanzar IllegalArgumentException/]
+    B -- Sí --> ERR[/Lanzar AutomatonException/]
     B -- No --> C[agregar s a states]
     C --> Z([Fin])
     ERR --> Z
 ```
 
-## 7.3 `Automaton.markFinal(s)`
+## 7.3 `Automaton.markFinals(s)`
 
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿states contiene s?}
-    B -- No --> ERR[/Lanzar IllegalArgumentException/]
+    B -- No --> ERR[/Lanzar AutomatonException/]
     B -- Sí --> C[agregar s a finals]
     C --> Z([Fin])
     ERR --> Z
@@ -61,7 +61,7 @@ flowchart TD
 
 ## 7.5 `newState()`
 
-En el código, `newState()` vive en `Automaton` (lo usan `NFA` en Thompson y `DFA.complete()` para el sumidero). Su diagrama está en [08-modelo-faltantes.md §8.3](08-modelo-faltantes.md#83-automatonnewstate).
+En el código, `newState()` vive en `Automaton` (lo usan `ThompsonConverter`, `SubsetConstructor`, `Minimizer` y `DFA.complete()`). Su diagrama está en [08-modelo-faltantes.md §8.3](08-modelo-faltantes.md#83-automatonnewstate).
 
 ## 7.6 `NFA.addTransition(src, c, dst)`
 
@@ -70,7 +70,7 @@ En el código, `newState()` vive en `Automaton` (lo usan `NFA` en Thompson y `DF
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿states contiene src y dst?}
-    B -- No --> ERR[/Lanzar IllegalArgumentException/]
+    B -- No --> ERR[/Lanzar AutomatonException/]
     B -- Sí --> C{¿delta tiene src?}
     C -- No --> D[delta src ← nuevo Map]
     C -- Sí --> E
@@ -94,16 +94,19 @@ flowchart TD
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿states contiene src y dst?}
-    B -- No --> ERR[/Lanzar IllegalArgumentException/]
-    B -- Sí --> C{¿delta tiene src?}
+    B -- No --> ERR[/Lanzar AutomatonException/]
+    B -- Sí --> EPS{¿c es ε?}
+    EPS -- Sí --> ERR3[/Lanzar AutomatonException:<br/>un DFA no admite transiciones ε/]
+    EPS -- No --> C{¿delta tiene src?}
     C -- No --> D[delta src ← nuevo Map]
     C -- Sí --> E
     D --> E{"¿delta src ya tiene c<br/>con un destino ≠ dst?"}
-    E -- Sí --> ERR2[/Lanzar IllegalStateException:<br/>dejaría de ser determinista/]
+    E -- Sí --> ERR2[/Lanzar AutomatonException:<br/>dejaría de ser determinista/]
     E -- No --> F[delta src, c ← dst<br/>agregar c a alphabet]
     F --> Z([Fin])
     ERR --> Z
     ERR2 --> Z
+    ERR3 --> Z
 ```
 
 ## 7.8 `DFA.transition(s, c)`

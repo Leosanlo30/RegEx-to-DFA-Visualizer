@@ -49,7 +49,7 @@ flowchart TD
     R --> Z([Fin])
     E -- No --> F[T ← pendientes.desencolar]
     F --> G{¿T contiene algún final del NFA?}
-    G -- Sí --> H[dfa.markFinal mapa T]
+    G -- Sí --> H[dfa.markFinals mapa T]
     G -- No --> I
     H --> I{¿quedan símbolos c<br/>en el alfabeto del NFA?}
     I -- No --> E
@@ -63,4 +63,6 @@ flowchart TD
     N --> I
 ```
 
-> Si `U` es vacío no se crea transición. El DFA queda **parcial**; `Minimizer` lo completa con `dfa.complete()`.
+> Si `U` es vacío no se crea transición. El DFA queda **parcial**, sin estado sumidero; `Minimizer` trata las transiciones que faltan como si fueran a un sumidero, sin modificar este DFA.
+>
+> Los símbolos se recorren en orden alfabético y los estados se numeran en el orden en que se descubren, así el DFA sale igual cada vez.

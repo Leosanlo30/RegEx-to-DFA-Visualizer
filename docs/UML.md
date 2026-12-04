@@ -2,11 +2,11 @@
 
 UML diagram of the **RegEx → DFA Visualizer** system, organized by package:
 
-- `Exceptions`
-- `ui`
-- `persistence`
-- `logic`
-- `model`
+- `controllers.Exceptions` — custom exceptions
+- `views` — Swing UI (`views.automaton`, `views.table`)
+- `models.persistencia` — saving and loading files
+- `controllers` — conversion algorithms and simulation
+- `models` — automata (`models.Automaton`) and syntax tree (`models.Regex`)
 
 ---
 
@@ -16,7 +16,7 @@ UML diagram of the **RegEx → DFA Visualizer** system, organized by package:
 classDiagram
     direction LR
 
-    %% ===== Package: exceptions =====
+    %% ===== Package: controllers.Exceptions =====
     class RuntimeException {
         <<Java>>
     }
@@ -40,29 +40,30 @@ classDiagram
     RuntimeException <|-- InvalidAlphabetException
     RuntimeException <|-- InvalidPathException
 
-    %% ===== Package: ui =====
+    %% ===== Package: views =====
     class MainWindow {
         -converter: Converter
         -repository: Repository~ConversionResult~
-        -currentResult: ConversionResult
+        -current: ConversionResult
         -onConvert() void
         -onTestString() void
         -onSave() void
-        -onLoad() void
+        -onOpenConversion() void
     }
     class SyntaxMenu {
-        -targetField: JTextField
+        -target: JTextField
         +insert(text: String) void
     }
-    class AutomatonRenderer {
-        +draw(dfa: DFA) JComponent
+    class AutomatonPanel {
+        +setDfa(dfa: DFA) void
     }
-    class TransitionsTableModel {
+    class TransitionTableModel {
         -dfa: DFA
+        +setDfa(dfa: DFA) void
         +getValueAt(row: int, col: int) Object
     }
 
-    %% ===== Package: persistence =====
+    %% ===== Package: models.persistencia =====
     class Repository~T~ {
         <<interface>>
         +save(obj: T, file: File) void
@@ -73,9 +74,12 @@ classDiagram
         +save(r: ConversionResult, file: File) void
         +load(file: File) ConversionResult
     }
+    class RegexFileReader {
+        +readRegex(filePath: String)$ String
+    }
     Repository <|.. JsonRepository
 
-    %% ===== Package: logic =====
+    %% ===== Package: controllers =====
     class Converter {
         <<interface>>
         +convert(regex: String) ConversionResult
@@ -95,6 +99,7 @@ classDiagram
         -tokens: List~Token~
         +parse() RegexNode
         +toPostfix() List~Token~
+        -checkSyntax() void
         -buildTree(postfix: List~Token~) RegexNode
         -precedence(type: TokenType) int
     }
@@ -127,6 +132,15 @@ classDiagram
         -nfa: NFA
         -dfa: DFA
         -minimalDfa: DFA
+        +ofMinimal(regex: String, minimalDfa: DFA)$ ConversionResult
+        +hasPipeline() boolean
+    }
+    class SimulationTrace {
+        -input: String
+        -path: List~State~
+        -accepted: boolean
+        -stuckAt: int
+        +run(dfa: DFA, input: String)$ SimulationTrace
     }
 
     Converter <|.. RegexConverter
@@ -139,7 +153,7 @@ classDiagram
     Parser ..> Lexer : uses
     Parser ..> RegexNode : builds
 
-    %% ===== Package: model =====
+    %% ===== Package: models =====
     class RegexNode {
         <<abstract>>
         +buildNFA(nfa: NFA) Fragment
@@ -172,7 +186,7 @@ classDiagram
     RegexNode <|-- ConcatenationNode
     RegexNode <|-- KleeneNode
 
-    class Simulable {
+    class Simul {
         <<interface>>
         +accepts(input: String) boolean
     }
@@ -180,13 +194,13 @@ classDiagram
         <<abstract>>
         #states: Set~State~
         #alphabet: Set~Character~
-        #initial: State
-        #finals: Set~State~
+        #initial_state: State
+        #final_states: Set~State~
         #nextId: int
         +newState() State
         +addState(s: State) void
         +hasState(s: State) boolean
-        +markFinal(s: State) void
+        +markFinals(s: State) void
         +isFinal(s: State) boolean
         +accepts(input: String) boolean
     }
@@ -216,7 +230,7 @@ classDiagram
         -end: State
     }
 
-    Simulable <|.. Automaton
+    Simul <|.. Automaton
     Automaton <|-- NFA
     Automaton <|-- DFA
     Automaton "1" --> "1..*" State
@@ -227,16 +241,16 @@ classDiagram
     MainWindow --> Repository
     MainWindow --> ConversionResult
     MainWindow --> SyntaxMenu
-    MainWindow --> AutomatonRenderer
-    MainWindow --> TransitionsTableModel
+    MainWindow --> AutomatonPanel
+    MainWindow --> TransitionTableModel
     JsonRepository ..> ConversionResult
-    TransitionsTableModel --> DFA
-    AutomatonRenderer ..> DFA
+    TransitionTableModel --> DFA
+    AutomatonPanel ..> DFA
 ```
 
 ---
 
-## Package `Exceptions`
+## Package `controllers.Exceptions`
 
 ```mermaid
 classDiagram
@@ -276,46 +290,49 @@ All of them extend `RuntimeException` (unchecked), so model methods don't need `
 
 ---
 
-## Package `ui`
+## Package `views`
 
 ```mermaid
 classDiagram
     class MainWindow {
         -converter: Converter
         -repository: Repository~ConversionResult~
-        -currentResult: ConversionResult
+        -current: ConversionResult
         -onConvert() void
         -onTestString() void
         -onSave() void
-        -onLoad() void
+        -onOpenConversion() void
     }
     class SyntaxMenu {
-        -targetField: JTextField
+        -target: JTextField
         +insert(text: String) void
     }
-    class AutomatonRenderer {
-        +draw(dfa: DFA) JComponent
+    class AutomatonPanel {
+        +setDfa(dfa: DFA) void
     }
-    class TransitionsTableModel {
+    class TransitionTableModel {
         -dfa: DFA
+        +setDfa(dfa: DFA) void
         +getValueAt(row: int, col: int) Object
     }
 
     MainWindow --> SyntaxMenu
-    MainWindow --> AutomatonRenderer
-    MainWindow --> TransitionsTableModel
+    MainWindow --> AutomatonPanel
+    MainWindow --> TransitionTableModel
 ```
 
 | Class | Role |
 |---|---|
 | `MainWindow` | Root UI controller; orchestrates conversion, string testing and persistence. |
 | `SyntaxMenu` | Inserts regex alphabet symbols into the input field. |
-| `AutomatonRenderer` | Draws the DFA as a Swing component. |
-| `TransitionsTableModel` | `TableModel` for the DFA's transitions table. |
+| `AutomatonPanel` | Draws the DFA as a Swing component. |
+| `TransitionTableModel` | `TableModel` for the DFA's transitions table. |
+
+The other view classes (`MainMenuBar`, `StatusBar`, `StringTestPanel`, `SimulationPlayer`, `SectionPanel`, `FileDialogs`, `Theme`, `AutomatonLayout`, `TransitionTable`) are helpers of `MainWindow` and are left out of this simplified diagram.
 
 ---
 
-## Package `persistence`
+## Package `models.persistencia`
 
 ```mermaid
 classDiagram
@@ -329,17 +346,21 @@ classDiagram
         +save(r: ConversionResult, file: File) void
         +load(file: File) ConversionResult
     }
+    class RegexFileReader {
+        +readRegex(filePath: String)$ String
+    }
     Repository <|.. JsonRepository
 ```
 
 | Class | Role |
 |---|---|
 | `Repository<T>` | Generic save/load-by-file contract. |
-| `JsonRepository` | Gson-based implementation for `ConversionResult`. |
+| `JsonRepository` | Saves and loads a `ConversionResult` (the regex and its minimal DFA) as JSON, with Gson. |
+| `RegexFileReader` | Reads the regex from the first line of a `.txt` file. |
 
 ---
 
-## Package `logic`
+## Package `controllers`
 
 ```mermaid
 classDiagram
@@ -364,6 +385,7 @@ classDiagram
         -tokens: List~Token~
         +parse() RegexNode
         +toPostfix() List~Token~
+        -checkSyntax() void
         -buildTree(postfix: List~Token~) RegexNode
         -precedence(type: TokenType) int
     }
@@ -396,6 +418,15 @@ classDiagram
         -nfa: NFA
         -dfa: DFA
         -minimalDfa: DFA
+        +ofMinimal(regex: String, minimalDfa: DFA)$ ConversionResult
+        +hasPipeline() boolean
+    }
+    class SimulationTrace {
+        -input: String
+        -path: List~State~
+        -accepted: boolean
+        -stuckAt: int
+        +run(dfa: DFA, input: String)$ SimulationTrace
     }
 
     Converter <|.. RegexConverter
@@ -411,15 +442,17 @@ classDiagram
 **Conversion pipeline**
 
 1. `Lexer` → produces `List<Token>`.
-2. `Parser` → builds a `RegexNode` tree (postfix → tree).
+2. `Parser` → checks the syntax and builds a `RegexNode` tree (postfix → tree).
 3. `ThompsonConverter` → tree to `NFA`.
-4. `SubsetConstructor` → `NFA` to `DFA`.
-5. `Minimizer` → minimal `DFA`.
+4. `SubsetConstructor` → `NFA` to a partial `DFA` (no sink state).
+5. `Minimizer` → minimal `DFA` (distinguishable-pairs table; the sink state is left out and states are numbered `q0, q1…` from the initial one).
 6. `RegexConverter` packages everything into `ConversionResult`.
+
+`SimulationTrace` walks the minimal DFA with a test string and keeps the visited states, so the UI can animate them.
 
 ---
 
-## Package `model`
+## Package `models`
 
 ### Regex syntax tree
 
@@ -462,7 +495,7 @@ classDiagram
 
 ```mermaid
 classDiagram
-    class Simulable {
+    class Simul {
         <<interface>>
         +accepts(input: String) boolean
     }
@@ -470,13 +503,13 @@ classDiagram
         <<abstract>>
         #states: Set~State~
         #alphabet: Set~Character~
-        #initial: State
-        #finals: Set~State~
+        #initial_state: State
+        #final_states: Set~State~
         #nextId: int
         +newState() State
         +addState(s: State) void
         +hasState(s: State) boolean
-        +markFinal(s: State) void
+        +markFinals(s: State) void
         +isFinal(s: State) boolean
         +accepts(input: String) boolean
     }
@@ -506,7 +539,7 @@ classDiagram
         -end: State
     }
 
-    Simulable <|.. Automaton
+    Simul <|.. Automaton
     Automaton <|-- NFA
     Automaton <|-- DFA
     Automaton "1" --> "1..*" State
@@ -515,7 +548,7 @@ classDiagram
 
 | Class | Role |
 |---|---|
-| `Simulable` | Contract for accepting/rejecting input strings. |
+| `Simul` | Contract for accepting/rejecting input strings. |
 | `Automaton` | Common base: states, alphabet, initial and final states; `newState()` hands out unique ids for both NFA and DFA. |
 | `NFA` | Nondeterministic automaton with ε-transitions. |
 | `DFA` | Deterministic automaton; `transition` is a total function after `complete()`. |
@@ -528,10 +561,10 @@ classDiagram
 
 | Source | Target | Type |
 |---|---|---|
-| `ui.MainWindow` | `logic.Converter` | association |
-| `ui.MainWindow` | `persistence.Repository<ConversionResult>` | association |
-| `ui.MainWindow` | `logic.ConversionResult` | association |
-| `ui.AutomatonRenderer` | `model.DFA` | dependency |
-| `ui.TransitionsTableModel` | `model.DFA` | association |
-| `persistence.JsonRepository` | `logic.ConversionResult` | dependency |
-| `logic.RegexConverter` | `model.RegexNode`, `NFA`, `DFA` | dependency |
+| `views.MainWindow` | `controllers.Converter` | association |
+| `views.MainWindow` | `models.persistencia.Repository<ConversionResult>` | association |
+| `views.MainWindow` | `controllers.ConversionResult` | association |
+| `views.automaton.AutomatonPanel` | `models.Automaton.DFA` | dependency |
+| `views.table.TransitionTableModel` | `models.Automaton.DFA` | association |
+| `models.persistencia.JsonRepository` | `controllers.ConversionResult` | dependency |
+| `controllers.RegexConverter` | `models.Regex.RegexNode`, `NFA`, `DFA` | dependency |

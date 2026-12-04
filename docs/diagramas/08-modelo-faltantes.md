@@ -7,7 +7,7 @@ Son los que necesita Thompson ([03-thompson.md](03-thompson.md)) para funcionar 
 
 ## 8.1 `Automaton()` — constructor vacío
 
-Lo usa `ThompsonConverter.build` para crear un `NFA` desde cero.
+Lo usan `ThompsonConverter`, `SubsetConstructor` y `Minimizer` para crear sus autómatas desde cero.
 
 ```mermaid
 flowchart TD
@@ -18,20 +18,14 @@ flowchart TD
 
 ## 8.2 `Automaton(initial, finals, alphabet, states)` — constructor con datos
 
-Lo usan `SubsetConstructor` y `Minimizer` cuando ya tienen los conjuntos armados.
+Sirve para armar un autómata con conjuntos que ya existen. El pipeline no lo usa: los algoritmos parten del
+constructor vacío y de `newState`. No valida los datos, así que quien lo llame debe pasar conjuntos coherentes.
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿algún conjunto es null?}
-    B -- Sí --> ERR[/Lanzar IllegalArgumentException/]
-    B -- No --> C{¿initial ≠ null y<br/>states no contiene initial?}
-    C -- Sí --> ERR
-    C -- No --> D{¿states contiene<br/>todos los finals?}
-    D -- No --> ERR
-    D -- Sí --> E[asignar los cuatro atributos]
-    E --> F[nextId ← mayor id de states + 1<br/>o 0 si states está vacío]
-    F --> Z([Fin])
-    ERR --> Z
+    A([Inicio]) --> B[asignar initial, finals,<br/>alphabet y states]
+    B --> C[nextId ← mayor id de states + 1<br/>o 0 si states está vacío]
+    C --> Z([Fin])
 ```
 
 ## 8.3 `Automaton.newState()`
@@ -63,7 +57,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿start o end es null?}
-    B -- Sí --> ERR[/Lanzar IllegalArgumentException/]
+    B -- Sí --> ERR[/Lanzar AutomatonException/]
     B -- No --> C[this.start ← start<br/>this.end ← end]
     C --> Z([Fin])
     ERR --> Z
@@ -79,7 +73,7 @@ flowchart TD
     B --> Z([Fin])
 ```
 
-Lo usan `TransitionsTableModel` y `AutomatonRenderer` para mostrar `q0`, `q1`, …
+Lo usan `TransitionTableModel` y `AutomatonPanel` para mostrar `q0`, `q1`, …
 
 ---
 
@@ -92,7 +86,7 @@ Lo usan `TransitionsTableModel` y `AutomatonRenderer` para mostrar `q0`, `q1`, �
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿symbol es letra o dígito?}
-    B -- No --> ERR[/Lanzar IllegalArgumentException/]
+    B -- No --> ERR[/Lanzar InvalidAlphabetException/]
     B -- Sí --> C[this.symbol ← symbol]
     C --> Z([Fin])
     ERR --> Z
@@ -103,7 +97,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿left o right es null?}
-    B -- Sí --> ERR[/Lanzar IllegalArgumentException/]
+    B -- Sí --> ERR[/Lanzar AutomatonException/]
     B -- No --> C[this.left ← left<br/>this.right ← right]
     C --> Z([Fin])
     ERR --> Z
@@ -114,7 +108,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿child es null?}
-    B -- Sí --> ERR[/Lanzar IllegalArgumentException/]
+    B -- Sí --> ERR[/Lanzar AutomatonException/]
     B -- No --> C[this.child ← child]
     C --> Z([Fin])
     ERR --> Z

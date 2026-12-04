@@ -69,6 +69,8 @@ Requires Java 21 or newer.
 
 - [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — problem statement, inputs / processes / outputs, functional and non-functional requirements.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — packages, classes, attributes, methods, and the application of inheritance, polymorphism, and interfaces.
+- [`docs/UML.md`](docs/UML.md) — class diagram, by package.
+- [`docs/diagramas/`](docs/diagramas/README.md) — flowcharts of the algorithms and model methods, with an explanation of each one (in Spanish).
 
 ## Team
 

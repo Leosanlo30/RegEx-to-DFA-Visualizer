@@ -30,7 +30,7 @@ flowchart TD
     F -- "*" --> G4[type ← KLEENE]
     F -- "(" --> G5[type ← LEFT_PAREN]
     F -- ")" --> G6[type ← RIGHT_PAREN]
-    F -- otro --> ERR[/Lanzar RegexInvalidException<br/>position = i/]
+    F -- otro --> ERR[/Lanzar RegexSyntaxException<br/>position = i/]
     ERR --> Z
     G1 --> H
     G2 --> H

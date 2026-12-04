@@ -9,8 +9,8 @@ Clases según [UML.md](../UML.md). Ejemplo usado en todo el documento: `(a|b)*ab
 
 ### `MainWindow.onConvert()` → `void`
 - **Qué hace:** responde al botón "Convertir".
-- **Cómo:** lee el texto del campo, llama a `converter.convert(regex)` y guarda el resultado en `currentResult`. Luego dibuja el DFA mínimo con `AutomatonRenderer` y llena la tabla con `TransitionsTableModel`.
-- **Por qué:** la vista **no** convierte nada; solo pide y muestra. Si llega una `RegexInvalidException`, muestra el mensaje con la posición del error.
+- **Cómo:** lee el texto del campo, llama a `converter.convert(regex)` y guarda el resultado en `current`. Luego dibuja el DFA mínimo con `AutomatonPanel` y llena la tabla con `TransitionTableModel`.
+- **Por qué:** la vista **no** convierte nada; solo pide y muestra. Si llega una `RegexSyntaxException`, muestra el mensaje con la posición del error.
 
 ### `RegexConverter.convert(regex: String)` → `ConversionResult`
 - **Qué hace:** ejecuta el pipeline completo: `Lexer → Parser → Thompson → Subconjuntos → Minimizador`.
@@ -23,7 +23,7 @@ Clases según [UML.md](../UML.md). Ejemplo usado en todo el documento: `(a|b)*ab
 
 ### `tokenize()` → `List<Token>`
 - **Qué hace:** convierte el texto `regex` en una lista de `Token(type, value, position)`.
-- **Cómo:** recorre carácter por carácter. Las letras y los dígitos son `SYMBOL`; `ε` es `EPSILON`; `|`, `*`, `(` y `)` son sus operadores. Los espacios se ignoran y cualquier otro carácter lanza `RegexInvalidException` con su posición. Al final llama a `insertConcatenation`.
+- **Cómo:** recorre carácter por carácter. `ε` es `EPSILON` (se revisa primero, porque Java también lo considera letra); las letras sin acento (`a`–`z`, `A`–`Z`) y los dígitos son `SYMBOL`; `|`, `*`, `(` y `)` son sus operadores. Los espacios se ignoran y cualquier otro carácter lanza `RegexSyntaxException` con su posición. Al final llama a `insertConcatenation`.
 - **Por qué:** al parser le es más fácil trabajar con tokens tipados que con caracteres sueltos. La `position` permite decirle al usuario **dónde** está el error.
 
 ### `insertConcatenation(tokens)` → `List<Token>` (privado)
@@ -37,8 +37,13 @@ Clases según [UML.md](../UML.md). Ejemplo usado en todo el documento: `(a|b)*ab
 
 ### `parse()` → `RegexNode`
 - **Qué hace:** retorna la raíz del árbol sintáctico.
-- **Cómo:** `buildTree(toPostfix())`.
-- **Por qué:** separa los dos pasos para poder probar cada uno por separado.
+- **Cómo:** `checkSyntax()` y después `buildTree(toPostfix())`.
+- **Por qué:** separa los pasos para poder probar cada uno por separado.
+
+### `checkSyntax()` → `void` (privado)
+- **Qué hace:** revisa que los tokens formen una expresión válida **antes** de construir nada.
+- **Cómo:** recorre los tokens recordando el anterior y una pila con los `(` abiertos. Detecta la expresión vacía, un `)` sin `(`, el grupo vacío `()`, un `*` o `|` sin operando a la izquierda, un `|` sin operando a la derecha y un `(` que no se cerró.
+- **Por qué:** así cada error dice su **tipo** y la **posición** exacta del carácter que lo causa (RF03), y la vista puede señalarlo con un `^`. Los errores de `toPostfix` y `buildTree` quedan como respaldo.
 
 ### `precedence(type: TokenType)` → `int` (privado)
 - **Qué hace:** devuelve la prioridad de un operador: `KLEENE` = 3, `CONCAT` = 2, `UNION` = 1, cualquier otro = 0.
@@ -62,7 +67,7 @@ Clases según [UML.md](../UML.md). Ejemplo usado en todo el documento: `(a|b)*ab
   - `*` desapila 1 nodo y apila un `KleeneNode`.
   - `|` y `·` desapilan 2 nodos (**primero el derecho**, porque la pila invierte el orden) y apilan `UnionNode` o `ConcatenationNode`.
   - Al final debe quedar **exactamente un** nodo, que es la raíz.
-- **Por qué:** si faltan operandos (`a|`, `*a`) o sobran (expresión vacía), la pila lo detecta y se lanza `RegexInvalidException`.
+- **Por qué:** si faltaran operandos (`a|`, `*a`), la pila lo detectaría y se lanzaría `RegexSyntaxException`. En la práctica `checkSyntax` ya los atrapó antes, con un mensaje más preciso.
 
 ---
 
@@ -107,7 +112,7 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
   2. Una cola guarda los conjuntos pendientes. Por cada conjunto `T` y cada símbolo `c` se calcula `U = epsilonClosure(move(T, c))`.
   3. Si `U` es nuevo, se crea su estado y se encola. En cualquier caso se agrega la transición `T --c--> U`.
   4. Un conjunto es final si contiene **algún** estado final del NFA.
-- **Por qué:** el DFA "simula en paralelo" todos los caminos posibles del NFA. Si `U` es vacío no se crea transición; el DFA queda parcial y lo completa el minimizador.
+- **Por qué:** el DFA "simula en paralelo" todos los caminos posibles del NFA. Si `U` es vacío no se crea transición: el DFA queda parcial, sin estado sumidero. Los símbolos se recorren en orden alfabético para que los estados salgan numerados igual cada vez.
 
 ---
 
@@ -116,11 +121,12 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 ### `Minimizer.minimize(dfa)` → `DFA`
 - **Qué hace:** retorna el DFA con el **mínimo** número de estados que reconoce el mismo lenguaje.
 - **Cómo:** con la tabla de pares distinguibles.
-  1. `dfa.complete()`, para que `transition` nunca devuelva `null`.
+  1. Se agrega un estado **sumidero virtual** (solo como índice), y toda transición que falta va a él. Así la tabla siempre tiene un destino que consultar, sin modificar el DFA recibido.
   2. Se marca cada par `(p, q)` en el que uno es final y el otro no: la cadena vacía ya los distingue.
-  3. Se repite hasta que no haya cambios: si con algún símbolo `c` el par `(transition(p,c), transition(q,c))` ya está marcado, se marca `(p, q)`. Si sus sucesores son distinguibles, ellos también lo son.
+  3. Se repite hasta que no haya cambios: si con algún símbolo `c` el par de destinos `(p --c-->, q --c-->)` ya está marcado, se marca `(p, q)`. Si sus sucesores son distinguibles, ellos también lo son.
   4. Los pares que **quedan sin marcar** son equivalentes. Se agrupan en clases y cada clase es un estado del DFA mínimo, con transiciones tomadas de cualquiera de sus estados.
-- **Por qué:** dos estados equivalentes aceptan exactamente las mismas cadenas de ahí en adelante, así que fusionarlos no cambia el lenguaje.
+  5. La clase del sumidero (los estados desde los que ya no se puede aceptar) no se incluye. Las clases se recorren a lo ancho desde la del inicial, así el mínimo queda numerado `q0, q1, q2…`.
+- **Por qué:** dos estados equivalentes aceptan exactamente las mismas cadenas de ahí en adelante, así que fusionarlos no cambia el lenguaje. El sumidero se quita porque no aporta nada al dibujo: en la tabla, una transición que falta se muestra con `—` y significa que la cadena se rechaza.
 
 ---
 
@@ -128,7 +134,7 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 
 ### `DFA.accepts(input)` → `boolean`
 - **Cómo:** empieza en el estado inicial y por cada carácter avanza con `transition`. Si en algún momento es `null`, rechaza. Al terminar, acepta si el estado actual es final.
-- **Por qué:** es lo que usa `MainWindow.onTestString()` para que el alumno pruebe cadenas. Tarda tiempo lineal en la longitud de la cadena.
+- **Por qué:** decide si el DFA acepta una cadena en tiempo lineal en su longitud. La vista hace el mismo recorrido con `SimulationTrace.run(dfa, input)`, que además guarda los estados visitados para animarlos en `MainWindow.onTestString()`.
 
 ### `NFA.accepts(input)` → `boolean`
 - **Cómo:** trabaja con un **conjunto** de estados actuales. Empieza en `epsilonClosure({inicial})` y por cada carácter calcula `epsilonClosure(move(actuales, c))`. Acepta si al final algún estado es final.
@@ -161,7 +167,7 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 ### `Automaton.addState(s)` → `void`
 - Agrega `s` al conjunto `states`; si `s` es `null`, lanza una excepción. Como `states` es un `Set`, agregar un estado repetido no tiene efecto.
 
-### `Automaton.markFinal(s)` → `void`
+### `Automaton.markFinals(s)` → `void`
 - Agrega `s` a `finals`. Antes verifica que `s` pertenezca al autómata, para no marcar como final un estado que no existe.
 
 ### `Automaton.isFinal(s)` → `boolean`
@@ -177,7 +183,7 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 
 ### `DFA.addTransition(src, c, dst)` → `void`
 - **Qué hace:** guarda `src --c--> dst` en `delta: Map<State, Map<Character, State>>`, con **un solo** destino.
-- **Por qué valida:** si ya existe `src --c-->` hacia otro estado, el autómata dejaría de ser determinista, así que lanza `IllegalStateException`.
+- **Por qué valida:** si ya existe `src --c-->` hacia otro estado, o si `c` es ε, el autómata dejaría de ser determinista, así que lanza `AutomatonException`.
 
 ### `DFA.transition(s, c)` → `State`
 - Retorna el destino de `s` con `c`, o `null` si no existe. Es la función δ del DFA.
@@ -185,7 +191,7 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 ### `DFA.complete()` → `void`
 - **Qué hace:** vuelve `transition` una función **total**: toda combinación (estado, símbolo) tiene un destino.
 - **Cómo:** si falta alguna transición, crea un estado **sumidero** (no final) y dirige ahí todas las que faltan, incluidas las del propio sumidero, que apuntan a sí mismo.
-- **Por qué:** la tabla de pares distinguibles necesita consultar `transition(p, c)` para todo par y símbolo. El sumidero representa "esta cadena ya no puede ser aceptada".
+- **Por qué:** sirve cuando se quiere un DFA completo; el sumidero representa "esta cadena ya no puede ser aceptada". El pipeline no la llama: `Minimizer` usa un sumidero virtual para no modificar el DFA que recibe.
 
 ---
 
@@ -193,19 +199,19 @@ Recibe el `NFA` compartido, donde agrega sus estados y transiciones, y retorna s
 
 ### `Automaton()` (constructor vacío)
 - **Qué hace:** crea un autómata sin estados, con todos los conjuntos vacíos y `nextId = 0`.
-- **Por qué:** Thompson construye el NFA desde cero con `newState()`. Si los conjuntos fueran `null`, el primer `addState` lanzaría `NullPointerException`.
+- **Por qué:** Thompson, la construcción de subconjuntos y el minimizador arman sus autómatas desde cero con `newState()`. Si los conjuntos fueran `null`, el primer `addState` lanzaría `NullPointerException`.
 
 ### `Automaton(initial, finals, alphabet, states)`
-- **Qué hace:** crea un autómata con conjuntos que ya existen (lo usan `SubsetConstructor` y `Minimizer`).
-- **Cómo:** valida que nada sea `null` y que `initial` y los `finals` pertenezcan a `states`. Después pone `nextId` en el mayor `id` + 1.
+- **Qué hace:** crea un autómata con conjuntos que ya existen. El pipeline no lo usa.
+- **Cómo:** asigna los cuatro atributos y pone `nextId` en el mayor `id` + 1. No valida los datos: quien lo llame debe pasar conjuntos coherentes.
 - **Por qué:** si `nextId` empezara en 0, `newState()` (por ejemplo el sumidero de `complete()`) podría repetir el `id` de un estado que ya existe. Como `equals` compara por `id`, el `Set` lo tomaría como duplicado.
 
 ### `Automaton.newState()` → `State`
 - **Qué hace:** crea un estado con `id = nextId`, incrementa `nextId`, lo agrega con `addState` y lo retorna.
-- **Por qué está en `Automaton` y no en `NFA`:** la necesitan los dos autómatas, `NFA` en Thompson y `DFA` en `complete()`. Así se escribe una sola vez (**herencia**).
+- **Por qué está en `Automaton` y no en `NFA`:** la necesitan los dos autómatas: `NFA` en Thompson y `DFA` en la construcción de subconjuntos, en el minimizador y en `complete()`. Así se escribe una sola vez (**herencia**).
 
 ### `Automaton.hasState(s)` → `boolean`
-- Retorna `states.contains(s)`. Lo usan `addTransition` y `markFinal` para validar antes de modificar.
+- Retorna `states.contains(s)`. Lo usan `addTransition` y `markFinals` para validar antes de modificar.
 
 ### `Fragment(start, end)`, `getStart()`, `getEnd()`
 - **Qué hace:** guarda el par (entrada, salida) que regresa cada `buildNFA`.

@@ -1,7 +1,7 @@
 # 6. `accepts(input)` — simular una cadena
 
-`Automaton` implementa `Simulable`; `NFA` y `DFA` sobrescriben `accepts`.
-La vista lo usa en `MainWindow.onTestString()` con el DFA mínimo.
+`Automaton` implementa `Simul`; `NFA` y `DFA` sobrescriben `accepts`.
+La vista no llama a `accepts` directamente: `MainWindow.onTestString()` usa `SimulationTrace.run(dfa, input)`, que recorre el DFA mínimo igual que `DFA.accepts` pero guarda los estados visitados para animarlos.
 
 ## 6.1 `DFA.accepts(input)`
 

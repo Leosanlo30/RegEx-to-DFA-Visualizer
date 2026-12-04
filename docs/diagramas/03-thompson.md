@@ -10,7 +10,7 @@ flowchart TD
     A([Inicio]) --> B[nfa ← new NFA]
     B --> C[frag ← root.buildNFA nfa]
     C --> D[inicial de nfa ← frag.start]
-    D --> E[nfa.markFinal frag.end]
+    D --> E[nfa.markFinals frag.end]
     E --> F[/Retornar nfa/]
     F --> Z([Fin])
 ```

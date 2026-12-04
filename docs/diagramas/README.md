@@ -7,7 +7,7 @@ Las clases y métodos siguen [docs/UML.md](../UML.md); la sintaxis y el método 
 |---|---------|---------|
 | 0 | [00-pipeline.md](00-pipeline.md) | `MainWindow.onConvert`, `RegexConverter.convert` |
 | 1 | [01-lexer.md](01-lexer.md) | `Lexer.tokenize`, `Lexer.insertConcatenation` |
-| 2 | [02-parser.md](02-parser.md) | `Parser.parse`, `precedence`, `toPostfix`, `buildTree` |
+| 2 | [02-parser.md](02-parser.md) | `Parser.parse`, `precedence`, `toPostfix`, `buildTree`, `checkSyntax` |
 | 3 | [03-thompson.md](03-thompson.md) | `ThompsonConverter.build`, `buildNFA` de cada `RegexNode` |
 | 4 | [04-subconjuntos.md](04-subconjuntos.md) | `NFA.epsilonClosure`, `NFA.move`, `SubsetConstructor.determinize` |
 | 5 | [05-minimizacion.md](05-minimizacion.md) | `Minimizer.minimize` (tabla de pares distinguibles) |
