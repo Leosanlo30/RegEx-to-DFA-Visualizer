@@ -7,8 +7,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
-// Barra inferior: mensaje de la última acción (izquierda) y conteos de la conversión (derecha).
-
 public class StatusBar extends JPanel {
 
     private final JLabel messageLabel = new JLabel("Listo.");

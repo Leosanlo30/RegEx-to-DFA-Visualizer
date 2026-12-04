@@ -1,12 +1,8 @@
 package controllers;
 
-import controllers.Exceptions.RegexSyntaxException;
-import models.Automaton.DFA;
-import models.Automaton.NFA;
-import models.Regex.RegexNode;
-
-// Convertidor real: ER → tokens → árbol → AFN (Thompson) → AFD (subconjuntos) → AFD mínimo.
-// Si la expresión no es válida lanza RegexSyntaxException con el tipo de error y su posición.
+import models.automaton.DFA;
+import models.automaton.NFA;
+import models.regex.RegexNode;
 
 public class RegexConverter implements Converter {
 
@@ -15,11 +11,10 @@ public class RegexConverter implements Converter {
     private final Minimizer minimizer = new Minimizer();
 
     @Override
-    public ConversionResult convert(String regex) throws RegexSyntaxException {
+    public ConversionResult convert(String regex) {
         RegexNode root = new Parser(new Lexer(regex).tokenize()).parse();
         NFA nfa = thompson.build(root);
         DFA dfa = subsets.determinize(nfa);
-        DFA minimalDfa = minimizer.minimize(dfa);
-        return new ConversionResult(regex == null ? "" : regex, nfa, dfa, minimalDfa);
+        return new ConversionResult(regex, nfa, dfa, minimizer.minimize(dfa));
     }
 }

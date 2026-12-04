@@ -8,8 +8,6 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import views.Theme;
 
-// JTable con el estilo de la app; la fila seleccionada marca el estado activo de la simulación.
-
 public class TransitionTable extends JTable {
 
     private static final int ROW_HEIGHT = 30;

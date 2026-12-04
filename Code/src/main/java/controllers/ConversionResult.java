@@ -1,11 +1,8 @@
 package controllers;
 
 import java.util.Objects;
-import models.Automaton.DFA;
-import models.Automaton.NFA;
-
-// Resultado de convertir una ER. nfa y dfa son opcionales (null) cuando solo se conoce el AFD mínimo,
-// por ejemplo al cargar un .json.
+import models.automaton.DFA;
+import models.automaton.NFA;
 
 public record ConversionResult(String regex, NFA nfa, DFA dfa, DFA minimalDfa) {
 

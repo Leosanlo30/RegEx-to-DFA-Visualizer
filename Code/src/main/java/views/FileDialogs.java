@@ -8,8 +8,6 @@ import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-// Diálogos para abrir y guardar archivos. Recuerda la última carpeta usada.
-
 final class FileDialogs {
 
     static final String TXT = "txt";
@@ -27,7 +25,6 @@ final class FileDialogs {
         return Optional.of(chooser.getSelectedFile());
     }
 
-    // Agrega la extensión si falta y pide confirmación antes de sobrescribir
     Optional<File> save(Component parent, FileNameExtensionFilter filter, String extension) {
         prepare(filter);
         if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) return Optional.empty();

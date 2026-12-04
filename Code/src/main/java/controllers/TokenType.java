@@ -1,7 +1,5 @@
 package controllers;
 
-// Tipos de token que reconoce el Lexer. CONCAT no se escribe: el Lexer lo inserta.
-
 public enum TokenType {
     SYMBOL,
     EPSILON,

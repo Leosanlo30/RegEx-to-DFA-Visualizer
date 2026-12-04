@@ -1,15 +1,16 @@
-package models.Regex;
+package models.regex;
 
-import models.Automaton.Fragment;
-import models.Automaton.NFA;
+import exceptions.AutomatonException;
+import models.automaton.Fragment;
+import models.automaton.NFA;
 
-public class ConcatenationNode extends RegexNode{
-    //atributos
+public class ConcatenationNode extends RegexNode {
+
     private final RegexNode left;
     private final RegexNode right;
 
     public ConcatenationNode(RegexNode left, RegexNode right) {
-        if (left==null || right==null) throw new controllers.Exceptions.AutomatonException("Los hijos de ConcatenationNode no pueden ser null");
+        if (left == null || right == null) throw new AutomatonException("La concatenación necesita dos operandos");
         this.left = left;
         this.right = right;
     }
@@ -22,17 +23,11 @@ public class ConcatenationNode extends RegexNode{
         return right;
     }
 
-    
     @Override
     public Fragment buildNFA(NFA nfa) {
         Fragment a = left.buildNFA(nfa);
         Fragment b = right.buildNFA(nfa);
-        nfa.addTransition(a.getEnd(), NFA.EPSILON, b.getStart()); // a -> epsilon -> b
-        return new Fragment(a.getStart(), b.getEnd());
+        nfa.addTransition(a.end(), NFA.EPSILON, b.start());
+        return new Fragment(a.start(), b.end());
     }
-    
-    
-
-    
-
 }

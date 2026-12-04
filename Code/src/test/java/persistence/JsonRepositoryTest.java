@@ -1,4 +1,4 @@
-package models.persistencia;
+package persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import controllers.ConversionResult;
-import controllers.Exceptions.FileFormatException;
 import controllers.RegexConverter;
+import exceptions.FileFormatException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import models.Automaton.DFA;
+import models.automaton.DFA;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -41,7 +41,7 @@ class JsonRepositoryTest {
         DFA dfa = loaded.minimalDfa();
         assertEquals(original.minimalDfa().getStates(), dfa.getStates());
         assertEquals(original.minimalDfa().getDelta(), dfa.getDelta());
-        assertEquals(original.minimalDfa().getInitial_state(), dfa.getInitial_state());
+        assertEquals(original.minimalDfa().getInitialState(), dfa.getInitialState());
         assertTrue(dfa.accepts("babb"));
         assertFalse(dfa.accepts("ab"));
         assertFalse(loaded.hasPipeline());

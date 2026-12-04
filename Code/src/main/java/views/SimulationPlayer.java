@@ -3,9 +3,7 @@ package views;
 import controllers.SimulationTrace;
 import java.util.function.Consumer;
 import javax.swing.Timer;
-import models.Automaton.State;
-
-// Reproduce un recorrido paso a paso: avisa cada estado visitado y al final entrega el resultado.
+import models.automaton.State;
 
 final class SimulationPlayer {
 

@@ -8,45 +8,41 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import models.Automaton.DFA;
-import models.Automaton.NFA;
-import models.Automaton.State;
-
-// Construcción de subconjuntos: AFN → AFD.
-// Cada estado del AFD representa un conjunto de estados del AFN. Se usan epsilonClosure y move del NFA.
-// Si un símbolo lleva al conjunto vacío no se pone transición: el AFD queda parcial (sin estado sumidero).
+import models.automaton.DFA;
+import models.automaton.NFA;
+import models.automaton.State;
 
 public class SubsetConstructor {
 
     public DFA determinize(NFA nfa) {
         DFA dfa = new DFA();
         dfa.setAlphabet(new HashSet<>(nfa.getAlphabet()));
-        List<Character> symbols = nfa.getAlphabet().stream().sorted().toList(); // orden fijo: q0, q1… salen igual siempre
+        List<Character> symbols = nfa.getAlphabet().stream().sorted().toList();
 
         Map<Set<State>, State> dfaStateOf = new HashMap<>();
         Deque<Set<State>> pending = new ArrayDeque<>();
 
-        Set<State> start = nfa.epsilonClosure(Set.of(nfa.getInitial_state()));
-        State q0 = dfa.newState();
-        dfa.setInitial_state(q0);
-        dfaStateOf.put(start, q0);
+        Set<State> start = nfa.epsilonClosure(Set.of(nfa.getInitialState()));
+        State initial = dfa.newState();
+        dfa.setInitialState(initial);
+        dfaStateOf.put(start, initial);
         pending.add(start);
 
         while (!pending.isEmpty()) {
             Set<State> current = pending.poll();
             State from = dfaStateOf.get(current);
-            if (!Collections.disjoint(current, nfa.getFinal_states())) dfa.markFinals(from);
+            if (!Collections.disjoint(current, nfa.getFinalStates())) dfa.markFinal(from);
 
-            for (char c : symbols) {
-                Set<State> next = nfa.epsilonClosure(nfa.move(current, c));
+            for (char symbol : symbols) {
+                Set<State> next = nfa.epsilonClosure(nfa.move(current, symbol));
                 if (next.isEmpty()) continue;
                 State to = dfaStateOf.get(next);
-                if (to == null) { // conjunto nuevo
+                if (to == null) {
                     to = dfa.newState();
                     dfaStateOf.put(next, to);
                     pending.add(next);
                 }
-                dfa.addTransition(from, c, to);
+                dfa.addTransition(from, symbol, to);
             }
         }
         return dfa;

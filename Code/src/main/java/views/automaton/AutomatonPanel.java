@@ -27,12 +27,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import javax.swing.JPanel;
-import models.Automaton.DFA;
-import models.Automaton.State;
+import models.automaton.DFA;
+import models.automaton.State;
 import views.Theme;
-
-// Dibuja el diagrama de estados de un AFD con Java2D.
-// Rueda del mouse: zoom; arrastrar: mover; doble clic: ajustar a la vista.
 
 public class AutomatonPanel extends JPanel {
 
@@ -92,7 +89,6 @@ public class AutomatonPanel extends JPanel {
         repaint();
     }
 
-    // Une las transiciones que comparten origen y destino en una sola flecha: "a, b"
     private static List<Edge> groupEdges(DFA dfa) {
         Map<State, Map<State, List<Character>>> grouped = new LinkedHashMap<>();
         dfa.getDelta().forEach((from, row) -> row.forEach((symbol, to) ->
@@ -105,8 +101,6 @@ public class AutomatonPanel extends JPanel {
                 symbols.stream().sorted().map(String::valueOf).collect(Collectors.joining(", "))))));
         return List.copyOf(result);
     }
-
-    // ---------- Pintado ----------
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -171,21 +165,18 @@ public class AutomatonPanel extends JPanel {
         paintEdgeLabel(g, edge.label(), middle.getX(), middle.getY());
     }
 
-    // Punto de control de la curva; para aristas rectas es el punto medio
     private Point2D controlPoint(Edge edge) {
         Point2D a = positions.get(edge.from());
         Point2D b = positions.get(edge.to());
         double dx = b.getX() - a.getX();
         double dy = b.getY() - a.getY();
         double length = Math.hypot(dx, dy);
-        // Normal "hacia arriba" para aristas hacia la derecha: las de regreso quedan abajo
         double nx = dy / length;
         double ny = -dx / length;
         double bend = needsCurve(edge, a, b) ? CURVE_BEND * length : 0;
         return new Point2D.Double((a.getX() + b.getX()) / 2 + nx * bend, (a.getY() + b.getY()) / 2 + ny * bend);
     }
 
-    // Curva la arista si hay una de regreso o si la línea recta atravesaría otro estado
     private boolean needsCurve(Edge edge, Point2D a, Point2D b) {
         boolean hasReverse = edges.stream().anyMatch(e -> e.from().equals(edge.to()) && e.to().equals(edge.from()));
         if (hasReverse) return true;
@@ -207,13 +198,12 @@ public class AutomatonPanel extends JPanel {
         g.draw(new CubicCurve2D.Double(start.getX(), start.getY(), c1.getX(), c1.getY(),
                 c2.getX(), c2.getY(), end.getX(), end.getY()));
         paintArrowHead(g, c2, end);
-        // Punto medio de la cúbica (t = 0.5)
         double topY = 0.125 * start.getY() + 0.375 * c1.getY() + 0.375 * c2.getY() + 0.125 * end.getY();
         paintEdgeLabel(g, label, cx, topY);
     }
 
     private void paintInitialArrow(Graphics2D g) {
-        Point2D initial = positions.get(dfa.getInitial_state());
+        Point2D initial = positions.get(dfa.getInitialState());
         if (initial == null) return;
         Point2D tip = new Point2D.Double(initial.getX() - RADIUS, initial.getY());
         Point2D tail = new Point2D.Double(tip.getX() - INITIAL_ARROW_LENGTH, tip.getY());
@@ -250,7 +240,6 @@ public class AutomatonPanel extends JPanel {
         g.fill(head);
     }
 
-    // Etiqueta con fondo para que la línea no la tape
     private static void paintEdgeLabel(Graphics2D g, String text, double x, double y) {
         FontMetrics fm = g.getFontMetrics();
         double width = fm.stringWidth(text) + LABEL_PADDING * 2;
@@ -261,7 +250,6 @@ public class AutomatonPanel extends JPanel {
         drawCentered(g, text, x, y);
     }
 
-    // Leyenda y nivel de zoom, en coordenadas de pantalla (no se escalan)
     private void paintOverlay(Graphics2D g) {
         g.setFont(Theme.smallFont());
         FontMetrics fm = g.getFontMetrics();
@@ -289,23 +277,19 @@ public class AutomatonPanel extends JPanel {
         g.drawString(zoomText, getWidth() - OVERLAY_MARGIN - fm.stringWidth(zoomText), baseline);
     }
 
-    // ---------- Geometría ----------
-
     private Rectangle2D worldBounds() {
         Rectangle2D bounds = null;
         for (Point2D p : positions.values()) {
-            // Incluye el espacio del bucle sobre el estado
             Rectangle2D node = new Rectangle2D.Double(p.getX() - RADIUS * LOOP_WIDTH, p.getY() - RADIUS * LOOP_HEIGHT,
                     RADIUS * LOOP_WIDTH * 2, RADIUS * (LOOP_HEIGHT + 1));
             bounds = bounds == null ? node : bounds.createUnion(node);
         }
-        // Incluye la parte más alejada de cada curva (y su etiqueta) para centrar bien el dibujo
         for (Edge edge : edges) {
             if (edge.from().equals(edge.to())) continue;
             Point2D middle = quadPoint(positions.get(edge.from()), controlPoint(edge), positions.get(edge.to()));
             bounds.add(new Rectangle2D.Double(middle.getX() - RADIUS / 2, middle.getY() - RADIUS / 2, RADIUS, RADIUS));
         }
-        Point2D initial = positions.get(dfa.getInitial_state());
+        Point2D initial = positions.get(dfa.getInitialState());
         if (initial != null) bounds.add(initial.getX() - RADIUS - INITIAL_ARROW_LENGTH, initial.getY());
         return bounds;
     }
@@ -350,8 +334,6 @@ public class AutomatonPanel extends JPanel {
     private static double clampZoom(double value) {
         return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
     }
-
-    // ---------- Interacción ----------
 
     private void installInteractions() {
         MouseAdapter mouse = new MouseAdapter() {
@@ -399,7 +381,6 @@ public class AutomatonPanel extends JPanel {
         });
     }
 
-    // Mantiene fijo el punto bajo el cursor mientras cambia el zoom
     private void zoomAt(Point anchor, double factor) {
         double newZoom = clampZoom(zoom * factor);
         double ratio = newZoom / zoom;

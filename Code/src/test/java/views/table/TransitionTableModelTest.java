@@ -3,7 +3,7 @@ package views.table;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import controllers.RegexConverter;
-import models.Automaton.State;
+import models.automaton.State;
 import org.junit.jupiter.api.Test;
 
 class TransitionTableModelTest {

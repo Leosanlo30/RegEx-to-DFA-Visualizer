@@ -5,12 +5,8 @@ import java.awt.Color;
 import java.awt.Font;
 import javax.swing.UIManager;
 
-// Tokens de diseño: todos los colores, espacios y fuentes de la interfaz salen de aquí.
-// Regla: un solo color de acento (estado activo); verde y rojo solo para aceptada / rechazada.
-
 public final class Theme {
 
-    // Colores
     public static final Color BACKGROUND = new Color(0xF6F8FA);
     public static final Color SURFACE = Color.WHITE;
     public static final Color BORDER = new Color(0xD0D7DE);
@@ -24,15 +20,12 @@ public final class Theme {
     public static final Color ACCEPT = new Color(0x1A7F37);
     public static final Color REJECT = new Color(0xCF222E);
 
-    // Escala de espaciado (múltiplos de 4)
     public static final int SPACE_XS = 4;
     public static final int SPACE_S = 8;
     public static final int SPACE_M = 16;
-    public static final int SPACE_L = 24;
 
     public static final int CORNER_RADIUS = 10;
 
-    // Tamaños de la fuente monoespaciada (expresiones, cadenas y estados)
     public static final float MONO_SIZE = 13f;
     public static final float MONO_LARGE = 16f;
 
@@ -50,7 +43,6 @@ public final class Theme {
         UIManager.put("Component.focusWidth", 1);
         UIManager.put("Component.focusColor", ACCENT);
         UIManager.put("Component.focusedBorderColor", ACCENT);
-        // Botón principal (Convertir): azul sólido en todos sus estados, incluido cuando tiene el foco
         UIManager.put("Button.default.background", ACCENT);
         UIManager.put("Button.default.focusedBackground", ACCENT);
         UIManager.put("Button.default.hoverBackground", ACCENT_HOVER);
@@ -77,8 +69,6 @@ public final class Theme {
         return bodyFont().deriveFont(Font.BOLD);
     }
 
-    // No usar deriveFont(float) sobre la fuente del sistema: en macOS pierde las letras de respaldo
-    // y se dibujan textos incompletos ("Ru d : oom"). FlatLaf ya define la versión pequeña correcta.
     public static Font smallFont() {
         Font small = UIManager.getFont("small.font");
         return small != null ? small : bodyFont();

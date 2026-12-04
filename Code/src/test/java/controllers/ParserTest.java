@@ -4,12 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import controllers.Exceptions.RegexSyntaxException;
-import models.Regex.ConcatenationNode;
-import models.Regex.KleeneNode;
-import models.Regex.RegexNode;
-import models.Regex.SymbolNode;
-import models.Regex.UnionNode;
+import exceptions.RegexSyntaxException;
+import models.regex.ConcatenationNode;
+import models.regex.KleeneNode;
+import models.regex.RegexNode;
+import models.regex.SymbolNode;
+import models.regex.UnionNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,7 +36,6 @@ class ParserTest {
 
     @Test
     void parse_starBindsTighterThanConcatenationAndUnion() {
-        // a|bc*  =  a | (b · (c*))
         RegexNode root = parser("a|bc*").parse();
 
         UnionNode union = assertInstanceOf(UnionNode.class, root);
@@ -48,7 +47,6 @@ class ParserTest {
 
     @Test
     void parse_operatorsAreLeftAssociative() {
-        // abc  =  (a · b) · c
         ConcatenationNode root = assertInstanceOf(ConcatenationNode.class, parser("abc").parse());
 
         assertInstanceOf(ConcatenationNode.class, root.getLeft());
@@ -75,7 +73,7 @@ class ParserTest {
         RegexSyntaxException ex = assertThrows(RegexSyntaxException.class, () -> parser(regex).parse());
 
         assertEquals(position, ex.getPosition());
-        assertEquals(type, ex.getErrortype());
+        assertEquals(type, ex.getErrorType());
     }
 
     @Test

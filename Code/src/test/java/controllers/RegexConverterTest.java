@@ -4,11 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import controllers.Exceptions.RegexSyntaxException;
+import exceptions.RegexSyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
-import models.Automaton.DFA;
+import models.automaton.DFA;
+import models.regex.SymbolNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,7 +19,6 @@ class RegexConverterTest {
 
     private final RegexConverter converter = new RegexConverter();
 
-    // Número de estados del AFD mínimo (sin estado sumidero)
     @ParameterizedTest
     @CsvSource({
             "'(a|b)*abb', 4",
@@ -36,7 +36,6 @@ class RegexConverterTest {
         assertEquals(states, converter.convert(regex).minimalDfa().getStates().size());
     }
 
-    // Compara los tres autómatas contra java.util.regex con todas las cadenas de hasta 6 símbolos
     @ParameterizedTest
     @ValueSource(strings = {
             "(a|b)*abb", "a*b", "(ab)*", "(0|1)*1", "a|b", "ε", "(a|ε)b", "(a*)*", "((a|b)(a|b))*",
@@ -70,7 +69,7 @@ class RegexConverterTest {
     void convert_invalidRegex_throwsSyntaxError() {
         RegexSyntaxException ex = assertThrows(RegexSyntaxException.class, () -> converter.convert("(a|b*abb"));
 
-        assertEquals("Paréntesis sin cerrar", ex.getErrortype());
+        assertEquals("Paréntesis sin cerrar", ex.getErrorType());
     }
 
     @Test
@@ -84,9 +83,9 @@ class RegexConverterTest {
     private static List<Character> symbolsOf(String regex) {
         List<Character> symbols = new ArrayList<>();
         for (char c : regex.toCharArray()) {
-            if (Lexer.isAlphabetSymbol(c) && !symbols.contains(c)) symbols.add(c);
+            if (SymbolNode.isAlphabetSymbol(c) && !symbols.contains(c)) symbols.add(c);
         }
-        if (symbols.isEmpty()) symbols.add('a'); // para probar que "ε" rechaza todo lo demás
+        if (symbols.isEmpty()) symbols.add('a');
         return symbols;
     }
 

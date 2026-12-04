@@ -3,13 +3,12 @@ package controllers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import controllers.Exceptions.RegexSyntaxException;
+import exceptions.RegexSyntaxException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class LexerTest {
 
-    // Escribe los tokens como texto para comparar fácil: CONCAT sale como '·'
     private static String tokens(String regex) {
         StringBuilder text = new StringBuilder();
         for (Token t : new Lexer(regex).tokenize()) text.append(t.value());
@@ -47,7 +46,7 @@ class LexerTest {
         RegexSyntaxException ex = assertThrows(RegexSyntaxException.class, () -> new Lexer("ab+c").tokenize());
 
         assertEquals(2, ex.getPosition());
-        assertEquals("Símbolo no válido", ex.getErrortype());
+        assertEquals("Símbolo no válido", ex.getErrorType());
     }
 
     @Test

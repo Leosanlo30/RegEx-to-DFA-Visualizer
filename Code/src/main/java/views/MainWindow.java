@@ -2,10 +2,10 @@ package views;
 
 import controllers.ConversionResult;
 import controllers.Converter;
-import controllers.Exceptions.AutomatonException;
-import controllers.Exceptions.FileFormatException;
-import controllers.Exceptions.RegexSyntaxException;
 import controllers.SimulationTrace;
+import exceptions.AutomatonException;
+import exceptions.FileFormatException;
+import exceptions.RegexSyntaxException;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -31,15 +31,13 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
-import models.Automaton.State;
-import models.persistencia.JsonRepository;
-import models.persistencia.RegexFileReader;
-import models.persistencia.Repository;
+import models.automaton.State;
+import persistence.JsonRepository;
+import persistence.RegexFileReader;
+import persistence.Repository;
 import views.automaton.AutomatonPanel;
 import views.table.TransitionTable;
 import views.table.TransitionTableModel;
-
-// Ventana principal. Arma el layout y conecta las acciones del usuario con el convertidor y la persistencia.
 
 public class MainWindow extends JFrame {
 
@@ -63,10 +61,9 @@ public class MainWindow extends JFrame {
     private final FileDialogs fileDialogs = new FileDialogs();
 
     private final Action openAnyAction = action("Abrir…", null, this::onOpenAny);
-    private final Action openRegexAction = action("Abrir expresión (.txt)…", shortcut(KeyEvent.VK_O, 0), this::onOpenRegex);
-    private final Action openConversionAction = action("Abrir conversión (.json)…",
-            shortcut(KeyEvent.VK_O, KeyEvent.SHIFT_DOWN_MASK), this::onOpenConversion);
-    private final Action saveAction = action("Guardar conversión (.json)…", shortcut(KeyEvent.VK_S, 0), this::onSave);
+    private final Action openRegexAction = action("Abrir expresión (.txt)…", shortcut(KeyEvent.VK_O), this::onOpenRegex);
+    private final Action openConversionAction = action("Abrir conversión (.json)…", null, this::onOpenConversion);
+    private final Action saveAction = action("Guardar conversión (.json)…", shortcut(KeyEvent.VK_S), this::onSave);
 
     private ConversionResult current;
 
@@ -92,10 +89,8 @@ public class MainWindow extends JFrame {
         setResultAvailable(false);
     }
 
-    // ---------- Construcción del layout ----------
-
     private MainMenuBar buildMenuBar() {
-        Action exit = action("Salir", shortcut(KeyEvent.VK_Q, 0),
+        Action exit = action("Salir", shortcut(KeyEvent.VK_Q),
                 () -> dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING)));
         Action about = action("Acerca de…", null, this::onAbout);
         SyntaxMenu syntaxMenu = new SyntaxMenu(regexField, this::onExample);
@@ -149,12 +144,9 @@ public class MainWindow extends JFrame {
         split.setContinuousLayout(true);
         split.setBorder(null);
         split.setOpaque(false);
-        // La proporción solo se puede fijar cuando la ventana ya tiene tamaño
         SwingUtilities.invokeLater(() -> split.setDividerLocation(DIAGRAM_WEIGHT));
         return split;
     }
-
-    // ---------- Conversión ----------
 
     private void onExample(String regex) {
         regexField.setText(regex);
@@ -185,16 +177,15 @@ public class MainWindow extends JFrame {
 
     private void showSyntaxError(String regex, RegexSyntaxException ex) {
         int position = Math.max(0, Math.min(ex.getPosition(), regex.length()));
-        statusBar.setError("Error de sintaxis en la posición " + (position + 1) + ": " + ex.getErrortype() + ".");
+        statusBar.setError("Error de sintaxis en la posición " + (position + 1) + ": " + ex.getErrorType() + ".");
         JOptionPane.showMessageDialog(this, syntaxErrorMessage(regex, position, ex), "Error de sintaxis",
                 JOptionPane.WARNING_MESSAGE);
         regexField.requestFocusInWindow();
         regexField.select(position, Math.min(position + 1, regex.length()));
     }
 
-    // Muestra la expresión con un "^" bajo el carácter con error
     private static JComponent syntaxErrorMessage(String regex, int position, RegexSyntaxException ex) {
-        JLabel message = new JLabel(ex.getErrortype() + " (posición " + (position + 1) + "): " + ex.getMessage());
+        JLabel message = new JLabel(ex.getErrorType() + " (posición " + (position + 1) + "): " + ex.getMessage());
         JTextArea pointer = new JTextArea(regex + "\n" + " ".repeat(position) + "^");
         pointer.setEditable(false);
         pointer.setFocusable(false);
@@ -208,8 +199,6 @@ public class MainWindow extends JFrame {
         panel.add(pointer, BorderLayout.CENTER);
         return panel;
     }
-
-    // ---------- Simulación ----------
 
     private void onTestString(String input) {
         if (current == null) return;
@@ -233,8 +222,6 @@ public class MainWindow extends JFrame {
         statusBar.setMessage("Cadena " + input + (trace.accepted() ? " aceptada." : " rechazada."));
     }
 
-    // ---------- Archivos ----------
-
     private void onOpenAny() {
         fileDialogs.open(this, FileDialogs.SUPPORTED_FILES).ifPresent(file -> {
             if (FileDialogs.hasExtension(file, FileDialogs.JSON)) loadConversion(file);
@@ -252,7 +239,7 @@ public class MainWindow extends JFrame {
 
     private void loadRegex(File file) {
         try {
-            regexField.setText(RegexFileReader.readRegex(file.getPath()));
+            regexField.setText(RegexFileReader.readRegex(file));
             onConvert();
         } catch (FileFormatException ex) {
             showFileError("No se pudo abrir la expresión", ex);
@@ -286,8 +273,6 @@ public class MainWindow extends JFrame {
         JOptionPane.showMessageDialog(this, ex.getMessage(), title, JOptionPane.ERROR_MESSAGE);
     }
 
-    // ---------- Utilidades ----------
-
     private void onAbout() {
         JOptionPane.showMessageDialog(this,
                 APP_NAME + "\nConvierte una expresión regular en su AFD mínimo,\n"
@@ -311,9 +296,8 @@ public class MainWindow extends JFrame {
         return action;
     }
 
-    // Cmd en macOS, Ctrl en Windows/Linux
-    private static KeyStroke shortcut(int keyCode, int extraModifiers) {
-        return KeyStroke.getKeyStroke(keyCode, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx() | extraModifiers);
+    private static KeyStroke shortcut(int keyCode) {
+        return KeyStroke.getKeyStroke(keyCode, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx());
     }
 
     private static JButton button(Action action, String text) {
