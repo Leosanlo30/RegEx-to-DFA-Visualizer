@@ -6,8 +6,7 @@ El parser recibe los tokens del `Lexer`, revisa que formen una expresión válid
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> S[checkSyntax]
-    S --> B[postfix ← toPostfix]
+    A([Inicio]) --> B[postfix ← toPostfix<br/>que primero llama a checkSyntax]
     B --> C[root ← buildTree postfix]
     C --> D[/Retornar root/]
     D --> Z([Fin])
@@ -15,17 +14,15 @@ flowchart TD
 
 ## 2.2 `precedence(type)`
 
-Precedencia (RF02): `*` > concatenación > `|`.
+Precedencia (RF02): `*` > concatenación > `|`. `*` no necesita número porque nunca entra a la pila (ver 2.3).
 
 ```mermaid
 flowchart TD
     A([Inicio]) --> B{¿type?}
-    B -- KLEENE --> C[/Retornar 3/]
     B -- CONCAT --> D[/Retornar 2/]
     B -- UNION --> E[/Retornar 1/]
     B -- otro --> F[/Retornar 0/]
-    C --> Z([Fin])
-    D --> Z
+    D --> Z([Fin])
     E --> Z
     F --> Z
 ```
@@ -33,10 +30,12 @@ flowchart TD
 ## 2.3 `toPostfix()` — algoritmo shunting-yard
 
 `*` es unario **postfijo**: ya está después de su operando, así que va directo a la salida.
+Antes de empezar llama a `checkSyntax` (2.5), así que los paréntesis ya están balanceados y aquí no hay errores que revisar.
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B[salida ← lista vacía<br/>pila ← pila vacía]
+    A([Inicio]) --> S[checkSyntax]
+    S --> B[salida ← lista vacía<br/>pila ← pila vacía]
     B --> C{¿quedan tokens t?}
     C -- Sí --> D{¿t.type?}
 
@@ -46,11 +45,9 @@ flowchart TD
     D -- LEFT_PAREN --> F[pila.push t]
     F --> C
 
-    D -- RIGHT_PAREN --> G{¿pila vacía?}
-    G -- Sí --> ERR1[/Lanzar RegexSyntaxException:<br/>paréntesis de cierre sin abrir/]
-    G -- No --> H{¿tope es LEFT_PAREN?}
+    D -- RIGHT_PAREN --> H{¿tope es LEFT_PAREN?}
     H -- No --> I[salida ← pila.pop]
-    I --> G
+    I --> H
     H -- Sí --> J[pila.pop, descartar]
     J --> C
 
@@ -61,20 +58,17 @@ flowchart TD
     M --> C
 
     C -- No --> N{¿pila vacía?}
-    N -- No --> O{¿tope es LEFT_PAREN?}
-    O -- Sí --> ERR2[/Lanzar RegexSyntaxException:<br/>paréntesis sin cerrar/]
-    O -- No --> P[salida ← pila.pop]
+    N -- No --> P[salida ← pila.pop]
     P --> N
     N -- Sí --> R[/Retornar salida/]
-
-    ERR1 --> Z([Fin])
-    ERR2 --> Z
-    R --> Z
+    R --> Z([Fin])
 ```
 
 Ejemplo: `( a | b ) * · a · b · b` → `a b | * a · b · b ·`
 
 ## 2.4 `buildTree(postfix)`
+
+Como `toPostfix` ya revisó la sintaxis, la pila siempre tiene los operandos que necesita cada operador y al final queda un solo nodo.
 
 ```mermaid
 flowchart TD
@@ -87,27 +81,18 @@ flowchart TD
     E --> C
     F --> C
 
-    D -- KLEENE --> G{¿pila tiene ≥ 1 nodo?}
-    G -- No --> ERR[/Lanzar RegexSyntaxException<br/>position = t.position:<br/>falta operando/]
-    G -- Sí --> H[hijo ← pila.pop<br/>pila.push new KleeneNode hijo]
+    D -- KLEENE --> H[hijo ← pila.pop<br/>pila.push new KleeneNode hijo]
     H --> C
 
-    D -- UNION o CONCAT --> I{¿pila tiene ≥ 2 nodos?}
-    I -- No --> ERR
-    I -- Sí --> J[der ← pila.pop<br/>izq ← pila.pop]
+    D -- UNION o CONCAT --> J[der ← pila.pop<br/>izq ← pila.pop]
     J --> K{¿UNION?}
     K -- Sí --> L[pila.push new UnionNode izq, der]
     K -- No --> M[pila.push new ConcatenationNode izq, der]
     L --> C
     M --> C
 
-    C -- No --> N{¿pila tiene exactamente 1 nodo?}
-    N -- No --> ERR2[/Lanzar RegexSyntaxException:<br/>expresión vacía o incompleta/]
-    N -- Sí --> R[/Retornar pila.pop/]
-
-    ERR --> Z([Fin])
-    ERR2 --> Z
-    R --> Z
+    C -- No --> R[/Retornar pila.pop/]
+    R --> Z([Fin])
 ```
 
 > Importante: primero se saca `der` y después `izq`, porque la pila invierte el orden.
@@ -116,7 +101,7 @@ flowchart TD
 
 Revisa los tokens **antes** de construir nada, para decir el tipo de error y su posición exacta.
 Cada error es una `RegexSyntaxException` con el tipo y la posición del token donde se detectó.
-Los errores de `toPostfix` y `buildTree` quedan como respaldo: con esta revisión ya no se alcanzan.
+La llama `toPostfix` al empezar, y por eso ni `toPostfix` ni `buildTree` necesitan revisar errores.
 
 ```mermaid
 flowchart TD

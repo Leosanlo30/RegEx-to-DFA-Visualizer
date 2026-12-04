@@ -2,11 +2,11 @@
 
 UML diagram of the **RegEx → DFA Visualizer** system, organized by package:
 
-- `controllers.Exceptions` — custom exceptions
+- `exceptions` — custom exceptions
 - `views` — Swing UI (`views.automaton`, `views.table`)
-- `models.persistencia` — saving and loading files
+- `persistence` — saving and loading files
 - `controllers` — conversion algorithms and simulation
-- `models` — automata (`models.Automaton`) and syntax tree (`models.Regex`)
+- `models` — automata (`models.automaton`) and syntax tree (`models.regex`)
 
 ---
 
@@ -16,29 +16,23 @@ UML diagram of the **RegEx → DFA Visualizer** system, organized by package:
 classDiagram
     direction LR
 
-    %% ===== Package: controllers.Exceptions =====
+    %% ===== Package: exceptions =====
     class RuntimeException {
         <<Java>>
     }
     class RegexSyntaxException {
-        -errortype: String
+        -errorType: String
         -position: int
-        +getErrortype() String
+        +getErrorType() String
         +getPosition() int
-        +toString() String
     }
     class FileFormatException
     class AutomatonException
-    class InvalidAlphabetException {
-        -invalidSymbol: char
-        +getInvalidSymbol() char
-    }
-    class InvalidPathException
+    class InvalidAlphabetException
     RuntimeException <|-- RegexSyntaxException
     RuntimeException <|-- FileFormatException
     RuntimeException <|-- AutomatonException
     RuntimeException <|-- InvalidAlphabetException
-    RuntimeException <|-- InvalidPathException
 
     %% ===== Package: views =====
     class MainWindow {
@@ -63,10 +57,10 @@ classDiagram
         +getValueAt(row: int, col: int) Object
     }
 
-    %% ===== Package: models.persistencia =====
+    %% ===== Package: persistence =====
     class Repository~T~ {
         <<interface>>
-        +save(obj: T, file: File) void
+        +save(item: T, file: File) void
         +load(file: File) T
     }
     class JsonRepository {
@@ -75,7 +69,7 @@ classDiagram
         +load(file: File) ConversionResult
     }
     class RegexFileReader {
-        +readRegex(filePath: String)$ String
+        +readRegex(file: File)$ String
     }
     Repository <|.. JsonRepository
 
@@ -93,15 +87,15 @@ classDiagram
     class Lexer {
         -regex: String
         +tokenize() List~Token~
-        -insertConcatenation(tokens: List~Token~) List~Token~
+        -insertConcatenation(tokens: List~Token~)$ List~Token~
     }
     class Parser {
         -tokens: List~Token~
         +parse() RegexNode
         +toPostfix() List~Token~
         -checkSyntax() void
-        -buildTree(postfix: List~Token~) RegexNode
-        -precedence(type: TokenType) int
+        -buildTree(postfix: List~Token~)$ RegexNode
+        -precedence(type: TokenType)$ int
     }
     class Token {
         -type: TokenType
@@ -126,6 +120,9 @@ classDiagram
     }
     class Minimizer {
         +minimize(dfa: DFA) DFA
+        -markDistinguishablePairs(next: int[][], accepting: boolean[])$ boolean[][]
+        -leadToMarkedPair(p: int, q: int, next: int[][], marked: boolean[][])$ boolean
+        -groupEquivalentStates(distinguishable: boolean[][])$ int[]
     }
     class ConversionResult {
         -regex: String
@@ -150,7 +147,9 @@ classDiagram
     RegexConverter ..> ConversionResult : creates
     Lexer ..> Token : creates
     Token --> TokenType : type
-    Parser ..> Lexer : uses
+    RegexConverter ..> Lexer : uses
+    RegexConverter ..> Parser : uses
+    Parser ..> Token : reads
     Parser ..> RegexNode : builds
 
     %% ===== Package: models =====
@@ -160,6 +159,7 @@ classDiagram
     }
     class SymbolNode {
         -symbol: char
+        +isAlphabetSymbol(c: char)$ boolean
         +buildNFA(nfa: NFA) Fragment
     }
     class EpsilonNode {
@@ -186,7 +186,7 @@ classDiagram
     RegexNode <|-- ConcatenationNode
     RegexNode <|-- KleeneNode
 
-    class Simul {
+    class Simulable {
         <<interface>>
         +accepts(input: String) boolean
     }
@@ -194,43 +194,42 @@ classDiagram
         <<abstract>>
         #states: Set~State~
         #alphabet: Set~Character~
-        #initial_state: State
-        #final_states: Set~State~
-        #nextId: int
+        #initialState: State
+        #finalStates: Set~State~
+        -nextId: int
         +newState() State
-        +addState(s: State) void
-        +hasState(s: State) boolean
-        +markFinals(s: State) void
-        +isFinal(s: State) boolean
-        +accepts(input: String) boolean
+        +addState(state: State) void
+        +hasState(state: State) boolean
+        +markFinal(state: State) void
+        +isFinal(state: State) boolean
     }
     class NFA {
         +EPSILON: char = 'ε'
         -delta: Map~State, Map~Character, Set~State~~~
-        +addTransition(src: State, c: char, dst: State) void
-        +epsilonClosure(s: Set~State~) Set~State~
-        +move(s: Set~State~, c: char) Set~State~
+        +addTransition(from: State, symbol: char, to: State) void
+        +epsilonClosure(start: Set~State~) Set~State~
+        +move(from: Set~State~, symbol: char) Set~State~
         +accepts(input: String) boolean
     }
     class DFA {
         -delta: Map~State, Map~Character, State~~
-        +addTransition(src: State, c: char, dst: State) void
-        +transition(s: State, c: char) State
-        +complete() void
+        +addTransition(from: State, symbol: char, to: State) void
+        +transition(from: State, symbol: char) State
         +accepts(input: String) boolean
     }
     class State {
         -id: int
-        +equals(o: Object) boolean
+        +equals(other: Object) boolean
         +hashCode() int
         +toString() String
     }
     class Fragment {
+        <<record>>
         -start: State
         -end: State
     }
 
-    Simul <|.. Automaton
+    Simulable <|.. Automaton
     Automaton <|-- NFA
     Automaton <|-- DFA
     Automaton "1" --> "1..*" State
@@ -250,7 +249,7 @@ classDiagram
 
 ---
 
-## Package `controllers.Exceptions`
+## Package `exceptions`
 
 ```mermaid
 classDiagram
@@ -258,33 +257,26 @@ classDiagram
         <<Java>>
     }
     class RegexSyntaxException {
-        -errortype: String
+        -errorType: String
         -position: int
-        +getErrortype() String
+        +getErrorType() String
         +getPosition() int
-        +toString() String
     }
     class FileFormatException
     class AutomatonException
-    class InvalidAlphabetException {
-        -invalidSymbol: char
-        +getInvalidSymbol() char
-    }
-    class InvalidPathException
+    class InvalidAlphabetException
     RuntimeException <|-- RegexSyntaxException
     RuntimeException <|-- FileFormatException
     RuntimeException <|-- AutomatonException
     RuntimeException <|-- InvalidAlphabetException
-    RuntimeException <|-- InvalidPathException
 ```
 
 | Class | Role |
 |---|---|
-| `RegexSyntaxException` | Lexical or syntax error in the regular expression; carries the error type (`errortype`) and the failing `position`. |
-| `FileFormatException` | Persisted file with the wrong extension (not `.txt` / `.json`), empty or corrupt; can wrap the original cause. |
+| `RegexSyntaxException` | Lexical or syntax error in the regular expression; carries the error type (`errorType`) and the failing `position`. |
+| `FileFormatException` | File that can't be read or written, or that is empty or doesn't have the expected format; can wrap the original cause. |
 | `AutomatonException` | Invalid operation on an automaton (unknown state, ε-transition or non-deterministic transition in a DFA, null fragment or tree child). |
-| `InvalidAlphabetException` | Symbol outside the alphabet (letters and digits); carries the `invalidSymbol`. |
-| `InvalidPathException` | Test string that cannot be walked on the automaton (contains a symbol outside its alphabet). |
+| `InvalidAlphabetException` | Symbol outside the alphabet (letters without accents and digits) when a `SymbolNode` is built. |
 
 All of them extend `RuntimeException` (unchecked), so model methods don't need `throws` clauses; the UI catches the ones it needs to report.
 
@@ -332,13 +324,13 @@ The other view classes (`MainMenuBar`, `StatusBar`, `StringTestPanel`, `Simulati
 
 ---
 
-## Package `models.persistencia`
+## Package `persistence`
 
 ```mermaid
 classDiagram
     class Repository~T~ {
         <<interface>>
-        +save(obj: T, file: File) void
+        +save(item: T, file: File) void
         +load(file: File) T
     }
     class JsonRepository {
@@ -347,7 +339,7 @@ classDiagram
         +load(file: File) ConversionResult
     }
     class RegexFileReader {
-        +readRegex(filePath: String)$ String
+        +readRegex(file: File)$ String
     }
     Repository <|.. JsonRepository
 ```
@@ -379,15 +371,15 @@ classDiagram
     class Lexer {
         -regex: String
         +tokenize() List~Token~
-        -insertConcatenation(tokens: List~Token~) List~Token~
+        -insertConcatenation(tokens: List~Token~)$ List~Token~
     }
     class Parser {
         -tokens: List~Token~
         +parse() RegexNode
         +toPostfix() List~Token~
         -checkSyntax() void
-        -buildTree(postfix: List~Token~) RegexNode
-        -precedence(type: TokenType) int
+        -buildTree(postfix: List~Token~)$ RegexNode
+        -precedence(type: TokenType)$ int
     }
     class Token {
         -type: TokenType
@@ -412,6 +404,9 @@ classDiagram
     }
     class Minimizer {
         +minimize(dfa: DFA) DFA
+        -markDistinguishablePairs(next: int[][], accepting: boolean[])$ boolean[][]
+        -leadToMarkedPair(p: int, q: int, next: int[][], marked: boolean[][])$ boolean
+        -groupEquivalentStates(distinguishable: boolean[][])$ int[]
     }
     class ConversionResult {
         -regex: String
@@ -436,7 +431,9 @@ classDiagram
     RegexConverter ..> ConversionResult : creates
     Lexer ..> Token : creates
     Token --> TokenType : type
-    Parser ..> Lexer : uses
+    RegexConverter ..> Lexer : uses
+    RegexConverter ..> Parser : uses
+    Parser ..> Token : reads
 ```
 
 **Conversion pipeline**
@@ -464,6 +461,7 @@ classDiagram
     }
     class SymbolNode {
         -symbol: char
+        +isAlphabetSymbol(c: char)$ boolean
         +buildNFA(nfa: NFA) Fragment
     }
     class EpsilonNode {
@@ -495,7 +493,7 @@ classDiagram
 
 ```mermaid
 classDiagram
-    class Simul {
+    class Simulable {
         <<interface>>
         +accepts(input: String) boolean
     }
@@ -503,43 +501,42 @@ classDiagram
         <<abstract>>
         #states: Set~State~
         #alphabet: Set~Character~
-        #initial_state: State
-        #final_states: Set~State~
-        #nextId: int
+        #initialState: State
+        #finalStates: Set~State~
+        -nextId: int
         +newState() State
-        +addState(s: State) void
-        +hasState(s: State) boolean
-        +markFinals(s: State) void
-        +isFinal(s: State) boolean
-        +accepts(input: String) boolean
+        +addState(state: State) void
+        +hasState(state: State) boolean
+        +markFinal(state: State) void
+        +isFinal(state: State) boolean
     }
     class NFA {
         +EPSILON: char = 'ε'
         -delta: Map~State, Map~Character, Set~State~~~
-        +addTransition(src: State, c: char, dst: State) void
-        +epsilonClosure(s: Set~State~) Set~State~
-        +move(s: Set~State~, c: char) Set~State~
+        +addTransition(from: State, symbol: char, to: State) void
+        +epsilonClosure(start: Set~State~) Set~State~
+        +move(from: Set~State~, symbol: char) Set~State~
         +accepts(input: String) boolean
     }
     class DFA {
         -delta: Map~State, Map~Character, State~~
-        +addTransition(src: State, c: char, dst: State) void
-        +transition(s: State, c: char) State
-        +complete() void
+        +addTransition(from: State, symbol: char, to: State) void
+        +transition(from: State, symbol: char) State
         +accepts(input: String) boolean
     }
     class State {
         -id: int
-        +equals(o: Object) boolean
+        +equals(other: Object) boolean
         +hashCode() int
         +toString() String
     }
     class Fragment {
+        <<record>>
         -start: State
         -end: State
     }
 
-    Simul <|.. Automaton
+    Simulable <|.. Automaton
     Automaton <|-- NFA
     Automaton <|-- DFA
     Automaton "1" --> "1..*" State
@@ -548,12 +545,12 @@ classDiagram
 
 | Class | Role |
 |---|---|
-| `Simul` | Contract for accepting/rejecting input strings. |
+| `Simulable` | Contract for accepting/rejecting input strings. |
 | `Automaton` | Common base: states, alphabet, initial and final states; `newState()` hands out unique ids for both NFA and DFA. |
 | `NFA` | Nondeterministic automaton with ε-transitions. |
-| `DFA` | Deterministic automaton; `transition` is a total function after `complete()`. |
-| `State` | Identity by `id`. |
-| `Fragment` | `(start, end)` pair used by Thompson's construction when building the NFA. |
+| `DFA` | Deterministic automaton; it can be partial, and `transition` returns `null` when a symbol has no transition. |
+| `State` | Final class; identity by `id`. |
+| `Fragment` | Record with the `(start, end)` pair used by Thompson's construction when building the NFA. |
 
 ---
 
@@ -562,9 +559,9 @@ classDiagram
 | Source | Target | Type |
 |---|---|---|
 | `views.MainWindow` | `controllers.Converter` | association |
-| `views.MainWindow` | `models.persistencia.Repository<ConversionResult>` | association |
+| `views.MainWindow` | `persistence.Repository<ConversionResult>` | association |
 | `views.MainWindow` | `controllers.ConversionResult` | association |
-| `views.automaton.AutomatonPanel` | `models.Automaton.DFA` | dependency |
-| `views.table.TransitionTableModel` | `models.Automaton.DFA` | association |
-| `models.persistencia.JsonRepository` | `controllers.ConversionResult` | dependency |
-| `controllers.RegexConverter` | `models.Regex.RegexNode`, `NFA`, `DFA` | dependency |
+| `views.automaton.AutomatonPanel` | `models.automaton.DFA` | dependency |
+| `views.table.TransitionTableModel` | `models.automaton.DFA` | association |
+| `persistence.JsonRepository` | `controllers.ConversionResult` | dependency |
+| `controllers.RegexConverter` | `models.regex.RegexNode`, `NFA`, `DFA` | dependency |

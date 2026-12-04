@@ -41,15 +41,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B[dfa ← new DFA<br/>mapa ← vacío: Set de State NFA → State DFA<br/>pendientes ← cola vacía]
+    A([Inicio]) --> B[dfa ← new DFA con el alfabeto del NFA<br/>mapa ← vacío: Set de State NFA → State DFA<br/>pendientes ← cola vacía]
     B --> C[D0 ← nfa.epsilonClosure de inicial del NFA]
-    C --> D[q0 ← new State<br/>dfa.addState q0, inicial de dfa ← q0<br/>mapa D0 ← q0, pendientes.encolar D0]
+    C --> D[q0 ← dfa.newState<br/>inicial de dfa ← q0<br/>mapa D0 ← q0, pendientes.encolar D0]
     D --> E{¿pendientes vacía?}
     E -- Sí --> R[/Retornar dfa/]
     R --> Z([Fin])
     E -- No --> F[T ← pendientes.desencolar]
     F --> G{¿T contiene algún final del NFA?}
-    G -- Sí --> H[dfa.markFinals mapa T]
+    G -- Sí --> H[dfa.markFinal mapa T]
     G -- No --> I
     H --> I{¿quedan símbolos c<br/>en el alfabeto del NFA?}
     I -- No --> E
@@ -57,7 +57,7 @@ flowchart TD
     J --> K{¿U vacío?}
     K -- Sí --> I
     K -- No --> L{¿mapa contiene U?}
-    L -- No --> M[qU ← new State<br/>dfa.addState qU<br/>mapa U ← qU, pendientes.encolar U]
+    L -- No --> M[qU ← dfa.newState<br/>mapa U ← qU, pendientes.encolar U]
     M --> N
     L -- Sí --> N[dfa.addTransition mapa T, c, mapa U]
     N --> I

@@ -3,20 +3,18 @@
 Métodos de `State`, `Automaton`, `NFA` y `DFA` según [UML.md](../UML.md).
 Los demás métodos de estas clases están en otros diagramas:
 
-- Constructores de `Automaton`, `hasState` y `newState`: [08-modelo-faltantes.md](08-modelo-faltantes.md)
+- Creación de un `Automaton`, `hasState` y `newState`: [08-modelo-faltantes.md](08-modelo-faltantes.md)
 - `NFA.epsilonClosure` y `NFA.move`: [04-subconjuntos.md](04-subconjuntos.md)
 - `accepts` de `NFA` y `DFA`: [06-simulacion-dfa.md](06-simulacion-dfa.md)
 
-## 7.1 `State.equals(o)` y `hashCode()`
+## 7.1 `State.equals(other)` y `hashCode()`
 
 ```mermaid
 flowchart TD
-    A([Inicio equals]) --> B{¿o es este mismo objeto?}
-    B -- Sí --> T[/Retornar true/]
-    B -- No --> C{¿o es null o no es State?}
-    C -- Sí --> F[/Retornar false/]
-    C -- No --> D{¿o.id = this.id?}
-    D -- Sí --> T
+    A([Inicio equals]) --> C{¿other es un State?<br/>null no lo es}
+    C -- No --> F[/Retornar false/]
+    C -- Sí --> D{¿other.id = this.id?}
+    D -- Sí --> T[/Retornar true/]
     D -- No --> F
     T --> Z([Fin])
     F --> Z
@@ -24,33 +22,34 @@ flowchart TD
 
 `hashCode()` retorna `Integer.hashCode(id)`. Es obligatorio sobrescribir los dos para que `State` funcione en `Set` y `Map`.
 
-## 7.2 `Automaton.addState(s)`
+## 7.2 `Automaton.addState(state)`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿s es null?}
+    A([Inicio]) --> B{¿state es null?}
     B -- Sí --> ERR[/Lanzar AutomatonException/]
-    B -- No --> C[agregar s a states]
-    C --> Z([Fin])
+    B -- No --> C[agregar state a states]
+    C --> D[nextId ← el mayor entre nextId y state.id + 1]
+    D --> Z([Fin])
     ERR --> Z
 ```
 
-## 7.3 `Automaton.markFinals(s)`
+## 7.3 `Automaton.markFinal(state)`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿states contiene s?}
+    A([Inicio]) --> B{¿states contiene state?}
     B -- No --> ERR[/Lanzar AutomatonException/]
-    B -- Sí --> C[agregar s a finals]
+    B -- Sí --> C[agregar state a finalStates]
     C --> Z([Fin])
     ERR --> Z
 ```
 
-## 7.4 `Automaton.isFinal(s)`
+## 7.4 `Automaton.isFinal(state)`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿finals contiene s?}
+    A([Inicio]) --> B{¿finalStates contiene state?}
     B -- Sí --> T[/Retornar true/]
     B -- No --> F[/Retornar false/]
     T --> Z([Fin])
@@ -61,25 +60,25 @@ flowchart TD
 
 ## 7.5 `newState()`
 
-En el código, `newState()` vive en `Automaton` (lo usan `ThompsonConverter`, `SubsetConstructor`, `Minimizer` y `DFA.complete()`). Su diagrama está en [08-modelo-faltantes.md §8.3](08-modelo-faltantes.md#83-automatonnewstate).
+En el código, `newState()` vive en `Automaton` (lo usan los `RegexNode` al construir el AFN, `SubsetConstructor` y `Minimizer`). Su diagrama está en [08-modelo-faltantes.md §8.2](08-modelo-faltantes.md#82-automatonnewstate).
 
-## 7.6 `NFA.addTransition(src, c, dst)`
+## 7.6 `NFA.addTransition(from, symbol, to)`
 
 `delta: Map<State, Map<Character, Set<State>>>` — un mismo símbolo puede ir a varios estados.
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿states contiene src y dst?}
+    A([Inicio]) --> B{¿states contiene from y to?}
     B -- No --> ERR[/Lanzar AutomatonException/]
-    B -- Sí --> C{¿delta tiene src?}
-    C -- No --> D[delta src ← nuevo Map]
+    B -- Sí --> C{¿delta tiene from?}
+    C -- No --> D[delta from ← nuevo Map]
     C -- Sí --> E
-    D --> E{¿delta src tiene c?}
-    E -- No --> F[delta src, c ← nuevo Set]
+    D --> E{¿delta from tiene symbol?}
+    E -- No --> F[delta from, symbol ← nuevo Set]
     E -- Sí --> G
-    F --> G[agregar dst a delta src, c]
-    G --> H{¿c ≠ EPSILON?}
-    H -- Sí --> I[agregar c a alphabet]
+    F --> G[agregar to a delta from, symbol]
+    G --> H{¿symbol ≠ EPSILON?}
+    H -- Sí --> I[agregar symbol a alphabet]
     H -- No --> Z([Fin])
     I --> Z
     ERR --> Z
@@ -87,54 +86,32 @@ flowchart TD
 
 ---
 
-## 7.7 `DFA.addTransition(src, c, dst)`
+## 7.7 `DFA.addTransition(from, symbol, to)`
 
 `delta: Map<State, Map<Character, State>>` — cada símbolo va a **un solo** estado.
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿states contiene src y dst?}
+    A([Inicio]) --> B{¿states contiene from y to?}
     B -- No --> ERR[/Lanzar AutomatonException/]
-    B -- Sí --> EPS{¿c es ε?}
+    B -- Sí --> EPS{¿symbol es ε?}
     EPS -- Sí --> ERR3[/Lanzar AutomatonException:<br/>un DFA no admite transiciones ε/]
-    EPS -- No --> C{¿delta tiene src?}
-    C -- No --> D[delta src ← nuevo Map]
-    C -- Sí --> E
-    D --> E{"¿delta src ya tiene c<br/>con un destino ≠ dst?"}
+    EPS -- No --> E{"¿transition from, symbol ya tiene<br/>un destino ≠ to?"}
     E -- Sí --> ERR2[/Lanzar AutomatonException:<br/>dejaría de ser determinista/]
-    E -- No --> F[delta src, c ← dst<br/>agregar c a alphabet]
+    E -- No --> F[delta from, symbol ← to<br/>agregar symbol a alphabet]
     F --> Z([Fin])
     ERR --> Z
     ERR2 --> Z
     ERR3 --> Z
 ```
 
-## 7.8 `DFA.transition(s, c)`
+## 7.8 `DFA.transition(from, symbol)`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿delta tiene s Y<br/>delta s tiene c?}
-    B -- Sí --> C[/Retornar delta s, c/]
+    A([Inicio]) --> B{¿delta tiene from Y<br/>delta from tiene symbol?}
+    B -- Sí --> C[/Retornar delta from, symbol/]
     B -- No --> D[/Retornar null/]
     C --> Z([Fin])
     D --> Z
-```
-
-## 7.9 `DFA.complete()`
-
-Deja `transition` como función total agregando un estado **sumidero**.
-
-```mermaid
-flowchart TD
-    A([Inicio]) --> B[faltan ← false]
-    B --> C[Revisar cada estado s y símbolo c:<br/>si transition s, c es null, faltan ← true]
-    C --> D{¿faltan?}
-    D -- No --> Z([Fin])
-    D -- Sí --> E[sumidero ← newState]
-    E --> F{¿quedan pares s, c<br/>incluido el sumidero?}
-    F -- No --> Z
-    F -- Sí --> G{¿transition s, c es null?}
-    G -- Sí --> H[addTransition s, c, sumidero]
-    G -- No --> F
-    H --> F
 ```

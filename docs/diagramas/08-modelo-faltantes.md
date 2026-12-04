@@ -5,45 +5,33 @@ Son los que necesita Thompson ([03-thompson.md](03-thompson.md)) para funcionar 
 
 ---
 
-## 8.1 `Automaton()` — constructor vacío
+## 8.1 Creación de un `Automaton`
 
-Lo usan `ThompsonConverter`, `SubsetConstructor` y `Minimizer` para crear sus autómatas desde cero.
+`Automaton` no tiene constructor propio: sus atributos se inicializan al declararse. Así empiezan los autómatas
+que crean `ThompsonConverter`, `SubsetConstructor` y `Minimizer` con `new NFA()` o `new DFA()`.
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B[states ← new HashSet<br/>finals ← new HashSet<br/>alphabet ← new HashSet]
-    B --> C[initial ← null<br/>nextId ← 0]
+    A([Inicio]) --> B[states ← new HashSet<br/>finalStates ← new HashSet<br/>alphabet ← new HashSet]
+    B --> C[initialState ← null<br/>nextId ← 0]
     C --> Z([Fin])
 ```
 
-## 8.2 `Automaton(initial, finals, alphabet, states)` — constructor con datos
-
-Sirve para armar un autómata con conjuntos que ya existen. El pipeline no lo usa: los algoritmos parten del
-constructor vacío y de `newState`. No valida los datos, así que quien lo llame debe pasar conjuntos coherentes.
+## 8.2 `Automaton.newState()`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B[asignar initial, finals,<br/>alphabet y states]
-    B --> C[nextId ← mayor id de states + 1<br/>o 0 si states está vacío]
-    C --> Z([Fin])
-```
-
-## 8.3 `Automaton.newState()`
-
-```mermaid
-flowchart TD
-    A([Inicio]) --> B[s ← new State nextId]
-    B --> C[nextId ← nextId + 1]
-    C --> D[addState s]
-    D --> E[/Retornar s/]
+    A([Inicio]) --> B[state ← new State nextId]
+    B --> D[addState state<br/>que sube nextId a state.id + 1]
+    D --> E[/Retornar state/]
     E --> Z([Fin])
 ```
 
-## 8.4 `Automaton.hasState(s)`
+## 8.3 `Automaton.hasState(state)`
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿states contiene s?}
+    A([Inicio]) --> B{¿states contiene state?}
     B -- Sí --> T[/Retornar true/]
     B -- No --> F[/Retornar false/]
     T --> Z([Fin])
@@ -52,7 +40,7 @@ flowchart TD
 
 ---
 
-## 8.5 `Fragment(start, end)` y getters
+## 8.4 `Fragment(start, end)`
 
 ```mermaid
 flowchart TD
@@ -63,9 +51,9 @@ flowchart TD
     ERR --> Z
 ```
 
-`getStart()` y `getEnd()` solo retornan el atributo. No hay setters: un fragmento no cambia después de creado.
+`Fragment` es un `record`: Java genera `start()` y `end()`, que solo retornan el atributo, y la validación de arriba va en su constructor compacto. No hay setters: un fragmento no cambia después de creado.
 
-## 8.6 `State.toString()`
+## 8.5 `State.toString()`
 
 ```mermaid
 flowchart TD
@@ -77,7 +65,7 @@ Lo usan `TransitionTableModel` y `AutomatonPanel` para mostrar `q0`, `q1`, …
 
 ---
 
-## 8.7 Constructores de los nodos del árbol
+## 8.6 Constructores de los nodos del árbol
 
 `EpsilonNode()` no tiene atributos, así que su constructor está vacío.
 
@@ -85,7 +73,7 @@ Lo usan `TransitionTableModel` y `AutomatonPanel` para mostrar `q0`, `q1`, …
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B{¿symbol es letra o dígito?}
+    A([Inicio]) --> B{¿isAlphabetSymbol symbol?<br/>letra sin acento o dígito}
     B -- No --> ERR[/Lanzar InvalidAlphabetException/]
     B -- Sí --> C[this.symbol ← symbol]
     C --> Z([Fin])

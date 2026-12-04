@@ -1,6 +1,6 @@
 # 6. `accepts(input)` — simular una cadena
 
-`Automaton` implementa `Simul`; `NFA` y `DFA` sobrescriben `accepts`.
+`Automaton` implementa `Simulable`; `NFA` y `DFA` sobrescriben `accepts`.
 La vista no llama a `accepts` directamente: `MainWindow.onTestString()` usa `SimulationTrace.run(dfa, input)`, que recorre el DFA mínimo igual que `DFA.accepts` pero guarda los estados visitados para animarlos.
 
 ## 6.1 `DFA.accepts(input)`
@@ -8,7 +8,9 @@ La vista no llama a `accepts` directamente: `MainWindow.onTestString()` usa `Sim
 ```mermaid
 flowchart TD
     A([Inicio]) --> B[actual ← estado inicial<br/>i ← 0]
-    B --> C{¿i < longitud de input?}
+    B --> B2{¿actual es null?}
+    B2 -- Sí --> REJ
+    B2 -- No --> C{¿i < longitud de input?}
     C -- No --> H{¿isFinal actual?}
     H -- Sí --> ACC[/Retornar true/]
     H -- No --> REJ[/Retornar false/]
@@ -25,7 +27,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A([Inicio]) --> B[actuales ← epsilonClosure del estado inicial]
+    A([Inicio]) --> A2{¿no hay estado inicial?}
+    A2 -- Sí --> REJ
+    A2 -- No --> B[actuales ← epsilonClosure del estado inicial]
     B --> C{¿quedan caracteres c en input?}
     C -- Sí --> D[actuales ← epsilonClosure move actuales, c]
     D --> E{¿actuales vacío?}

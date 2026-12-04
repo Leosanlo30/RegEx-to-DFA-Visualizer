@@ -6,7 +6,7 @@ Visibility notation used throughout: `+` public, `-` private, `#` protected. Get
 
 ## 1. Class breakdown by package
 
-### `models.Automaton` — Finite automata
+### `models.automaton` — Finite automata
 
 #### `Automaton` (abstract base)
 
@@ -14,17 +14,16 @@ Visibility notation used throughout: `+` public, `-` private, `#` protected. Get
 |------------|--------|
 | `#` | `states` |
 | `#` | `alphabet` |
-| `#` | `initial_state` |
-| `#` | `final_states` |
-| `#` | `nextId` |
+| `#` | `initialState` |
+| `#` | `finalStates` |
+| `-` | `nextId` |
 | `+` | `newState()` |
-| `+` | `addState(s : State)` |
-| `+` | `hasState(s : State)` |
-| `+` | `markFinals(s : State)` |
-| `+` | `isFinal(s : State)` |
-| `+` | `accepts(input : String)` (abstract) |
+| `+` | `addState(state : State)` |
+| `+` | `hasState(state : State)` |
+| `+` | `markFinal(state : State)` |
+| `+` | `isFinal(state : State)` |
 
-#### `Simul` «interface»
+#### `Simulable` «interface»
 
 | Visibility | Member |
 |------------|--------|
@@ -36,9 +35,9 @@ Visibility notation used throughout: `+` public, `-` private, `#` protected. Get
 |------------|--------|
 | `+` | `EPSILON` |
 | `-` | `delta` |
-| `+` | `addTransition(s : State, c : char, d : State)` |
-| `+` | `epsilonClosure(set : Set<State>)` |
-| `+` | `move(set : Set<State>, c : char)` |
+| `+` | `addTransition(from : State, symbol : char, to : State)` |
+| `+` | `epsilonClosure(start : Set<State>)` |
+| `+` | `move(from : Set<State>, symbol : char)` |
 | `+` | `accepts(input : String)` |
 
 #### `DFA`
@@ -46,33 +45,32 @@ Visibility notation used throughout: `+` public, `-` private, `#` protected. Get
 | Visibility | Member |
 |------------|--------|
 | `-` | `delta` |
-| `+` | `addTransition(s : State, c : char, d : State)` |
-| `+` | `transition(s : State, c : char)` |
-| `+` | `complete()` |
+| `+` | `addTransition(from : State, symbol : char, to : State)` |
+| `+` | `transition(from : State, symbol : char)` |
 | `+` | `accepts(input : String)` |
 
-#### `State`
+#### `State` (final)
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `id` |
-| `+` | `equals(o : Object)` |
+| `+` | `equals(other : Object)` |
 | `+` | `hashCode()` |
 | `+` | `toString()` |
 
-#### `Fragment`
+#### `Fragment` (record)
 
 | Visibility | Member |
 |------------|--------|
 | `-` | `start` |
 | `-` | `end` |
 
-### `models.Regex` — Syntax tree
+### `models.regex` — Syntax tree
 
 | Class | Attributes | Methods |
 |-------|------------|---------|
 | `RegexNode` (abstract base) | — | `+buildNFA(nfa : NFA)` |
-| `SymbolNode` | `-symbol` | `+buildNFA(nfa : NFA)` |
+| `SymbolNode` | `-symbol` | `+isAlphabetSymbol(c : char)` (static), `+buildNFA(nfa : NFA)` |
 | `EpsilonNode` | — | `+buildNFA(nfa : NFA)` |
 | `UnionNode` | `-left`, `-right` | `+buildNFA(nfa : NFA)` |
 | `ConcatenationNode` | `-left`, `-right` | `+buildNFA(nfa : NFA)` |
@@ -143,6 +141,9 @@ Values: `SYMBOL`, `EPSILON`, `UNION`, `CONCAT`, `KLEENE`, `LEFT_PAREN`, `RIGHT_P
 | Visibility | Member |
 |------------|--------|
 | `+` | `minimize(dfa : DFA)` |
+| `-` | `markDistinguishablePairs(next : int[][], accepting : boolean[])` (static) |
+| `-` | `leadToMarkedPair(p : int, q : int, next : int[][], marked : boolean[][])` (static) |
+| `-` | `groupEquivalentStates(distinguishable : boolean[][])` (static) |
 
 #### `ConversionResult` (record)
 
@@ -165,13 +166,13 @@ Values: `SYMBOL`, `EPSILON`, `UNION`, `CONCAT`, `KLEENE`, `LEFT_PAREN`, `RIGHT_P
 | `-` | `stuckAt` |
 | `+` | `run(dfa : DFA, input : String)` (static) |
 
-### `models.persistencia` — Saving and loading files
+### `persistence` — Saving and loading files
 
 #### `Repository<T>` «interface»
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `save(obj : T, file : File)` |
+| `+` | `save(item : T, file : File)` |
 | `+` | `load(file : File)` |
 
 #### `JsonRepository`
@@ -186,17 +187,16 @@ Values: `SYMBOL`, `EPSILON`, `UNION`, `CONCAT`, `KLEENE`, `LEFT_PAREN`, `RIGHT_P
 
 | Visibility | Member |
 |------------|--------|
-| `+` | `readRegex(filePath : String)` (static) |
+| `+` | `readRegex(file : File)` (static) |
 
-### `controllers.Exceptions` — Custom program errors
+### `exceptions` — Custom program errors
 
 | Class | Attributes |
 |-------|------------|
-| `RegexSyntaxException` | `-errortype`, `-position` |
+| `RegexSyntaxException` | `-errorType`, `-position` |
 | `FileFormatException` | — |
 | `AutomatonException` | — |
-| `InvalidAlphabetException` | `-invalidSymbol` |
-| `InvalidPathException` | — |
+| `InvalidAlphabetException` | — |
 
 ### `views` — Graphical user interface
 
@@ -247,7 +247,7 @@ The other view classes (`Main`, `MainMenuBar`, `StatusBar`, `StringTestPanel`, `
 
 - **`Automaton`** is the base class for finite automata. Two types inherit from it: the non-deterministic finite automaton (**`NFA`**) and the deterministic finite automaton (**`DFA`**). Both share the states, the alphabet, the initial state, the accepting states and `newState()`; each one defines its own transitions.
 - **`RegexNode`** represents a part of the regular expression. Five node types inherit from it: symbol, empty string, union, concatenation, and Kleene star.
-- **Exceptions:** the five custom exceptions extend Java's `RuntimeException`, so model methods don't need `throws` clauses and the UI catches the ones it needs to report.
+- **Exceptions:** the four custom exceptions extend Java's `RuntimeException`, so model methods don't need `throws` clauses and the UI catches the ones it needs to report.
 - **GUI:** the main window, the syntax menu, the diagram panel and the table model extend Swing components (`JFrame`, `JMenu`, `JPanel`, and `AbstractTableModel`).
 
 ### 3.2 Polymorphism
@@ -257,6 +257,6 @@ The other view classes (`Main`, `MainMenuBar`, `StatusBar`, `StringTestPanel`, `
 
 ### 3.3 Interfaces
 
-- **`Simul`** — defines the ability to evaluate a string. Implemented by the automata.
+- **`Simulable`** — defines the ability to evaluate a string. Implemented by the automata.
 - **`Converter`** — defines the operation of converting a regular expression into an automaton. `MainWindow` depends only on this interface; `views.Main` passes it a `RegexConverter`.
 - **`Repository<T>`** — defines how an object is saved to and loaded from a file; `JsonRepository` implements it for `ConversionResult` over JSON.
