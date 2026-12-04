@@ -2,8 +2,8 @@ package views.table;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import controllers.SampleConverter;
-import models.Automaton.State;
+import controllers.RegexConverter;
+import models.automaton.State;
 import org.junit.jupiter.api.Test;
 
 class TransitionTableModelTest {
@@ -19,7 +19,7 @@ class TransitionTableModelTest {
 
     @Test
     void setDfa_buildsRowsPerStateAndColumnsPerSymbol() {
-        model.setDfa(new SampleConverter().convert("(a|b)*abb").minimalDfa());
+        model.setDfa(new RegexConverter().convert("(a|b)*abb").minimalDfa());
 
         assertEquals(4, model.getRowCount());
         assertEquals(3, model.getColumnCount());
@@ -30,7 +30,7 @@ class TransitionTableModelTest {
 
     @Test
     void stateLabels_markInitialAndAcceptingStates() {
-        model.setDfa(new SampleConverter().convert("(ab)*").minimalDfa());
+        model.setDfa(new RegexConverter().convert("(ab)*").minimalDfa());
 
         assertEquals("→* q0", model.getValueAt(0, 0));
         assertEquals("   q1", model.getValueAt(1, 0));
@@ -38,14 +38,14 @@ class TransitionTableModelTest {
 
     @Test
     void missingTransition_showsDash() {
-        model.setDfa(new SampleConverter().convert("(ab)*").minimalDfa());
+        model.setDfa(new RegexConverter().convert("(ab)*").minimalDfa());
 
         assertEquals(TransitionTableModel.NO_TRANSITION, model.getValueAt(0, 2));
     }
 
     @Test
     void rowOf_returnsRowOrMinusOne() {
-        model.setDfa(new SampleConverter().convert("a*b").minimalDfa());
+        model.setDfa(new RegexConverter().convert("a*b").minimalDfa());
 
         assertEquals(1, model.rowOf(new State(1)));
         assertEquals(-1, model.rowOf(new State(9)));

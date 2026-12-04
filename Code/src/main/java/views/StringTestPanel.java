@@ -10,9 +10,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import models.Automaton.State;
-
-// Campo para probar una cadena contra el AFD y mostrar si se acepta, con el recorrido de estados.
+import models.automaton.State;
 
 public class StringTestPanel extends JPanel {
 
@@ -71,7 +69,7 @@ public class StringTestPanel extends JPanel {
             char symbol = trace.input().charAt(trace.stuckAt());
             setFeedback("Rechazada: " + trace.lastState() + " no tiene transición con '" + symbol + "'", Theme.REJECT, path);
         } else {
-            setFeedback("Rechazada: termina en " + trace.lastState() + ", que no es de aceptación", Theme.REJECT, path);
+            setFeedback("Rechazada: " + trace.lastState() + " no es de aceptación", Theme.REJECT, path);
         }
     }
 
@@ -82,7 +80,6 @@ public class StringTestPanel extends JPanel {
         detailLabel.setToolTipText(detail.isBlank() ? null : detail);
     }
 
-    // q0 -a→ q1 -b→ q2 ; si se atasca termina en "-c→ ✕"
     private static String formatPath(SimulationTrace trace) {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < trace.path().size(); i++) {

@@ -5,15 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import controllers.Exceptions.AutomatonException;
+import exceptions.AutomatonException;
 import java.util.List;
-import models.Automaton.DFA;
-import models.Automaton.State;
+import models.automaton.DFA;
+import models.automaton.State;
 import org.junit.jupiter.api.Test;
 
 class SimulationTraceTest {
 
-    private final DFA dfa = new SampleConverter().convert("a*b").minimalDfa();
+    private final DFA dfa = new RegexConverter().convert("a*b").minimalDfa();
 
     @Test
     void run_acceptedInput_recordsEveryVisitedState() {

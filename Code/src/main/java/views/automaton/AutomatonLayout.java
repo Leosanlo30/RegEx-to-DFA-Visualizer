@@ -10,11 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import models.Automaton.DFA;
-import models.Automaton.State;
-
-// Acomoda los estados por capas, de izquierda a derecha, según su distancia (BFS) al estado inicial.
-// Es determinista: la misma ER siempre produce el mismo dibujo, como en los libros.
+import models.automaton.DFA;
+import models.automaton.State;
 
 public final class AutomatonLayout {
 
@@ -41,7 +38,7 @@ public final class AutomatonLayout {
 
     private static Map<State, Integer> assignLayers(DFA dfa) {
         Map<State, Integer> layers = new LinkedHashMap<>();
-        State initial = dfa.getInitial_state();
+        State initial = dfa.getInitialState();
         if (initial != null) {
             Deque<State> queue = new ArrayDeque<>();
             layers.put(initial, 0);
@@ -55,7 +52,6 @@ public final class AutomatonLayout {
                 }
             }
         }
-        // Los estados inalcanzables (p. ej. de un .json editado a mano) van en una capa extra al final
         int extraLayer = layers.values().stream().max(Integer::compare).orElse(-1) + 1;
         dfa.getStates().stream()
                 .sorted(Comparator.comparingInt(State::getId))

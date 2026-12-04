@@ -6,8 +6,6 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JTextField;
 
-// Menú "Sintaxis": inserta operadores en el campo de la ER y carga expresiones de ejemplo.
-
 public class SyntaxMenu extends JMenu {
 
     private record Example(String regex, String note) {
@@ -41,13 +39,11 @@ public class SyntaxMenu extends JMenu {
         add(examples);
     }
 
-    // Inserta en la posición del cursor (o reemplaza la selección)
     public void insert(String text) {
         target.replaceSelection(text);
         target.requestFocusInWindow();
     }
 
-    // Envuelve la selección en paréntesis; sin selección deja el cursor dentro de "()"
     private void wrapInGroup() {
         String selected = target.getSelectedText();
         target.replaceSelection("(" + (selected == null ? "" : selected) + ")");

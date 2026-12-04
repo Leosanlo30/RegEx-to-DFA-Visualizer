@@ -1,13 +1,10 @@
 package controllers;
 
-import controllers.Exceptions.AutomatonException;
+import exceptions.AutomatonException;
 import java.util.ArrayList;
 import java.util.List;
-import models.Automaton.DFA;
-import models.Automaton.State;
-
-// Recorrido de una cadena sobre un AFD. Guarda los estados visitados para que la UI pueda animarlos.
-// stuckAt es la posición del símbolo que no tuvo transición, o NOT_STUCK si se consumió toda la cadena.
+import models.automaton.DFA;
+import models.automaton.State;
 
 public record SimulationTrace(String input, List<State> path, boolean accepted, int stuckAt) {
 
@@ -18,7 +15,7 @@ public record SimulationTrace(String input, List<State> path, boolean accepted, 
     }
 
     public static SimulationTrace run(DFA dfa, String input) {
-        State current = dfa.getInitial_state();
+        State current = dfa.getInitialState();
         if (current == null) throw new AutomatonException("El autómata no tiene estado inicial");
 
         List<State> path = new ArrayList<>();

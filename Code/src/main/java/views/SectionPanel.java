@@ -10,8 +10,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 
-// Tarjeta blanca con título: agrupa cada zona de la ventana (diagrama, tabla, prueba de cadenas).
-
 public class SectionPanel extends JPanel {
 
     private final JLabel titleLabel = new JLabel();
@@ -36,7 +34,6 @@ public class SectionPanel extends JPanel {
         titleLabel.setText(title);
     }
 
-    // Texto o control secundario alineado a la derecha del título
     public void setTrailing(JComponent component) {
         header.add(component, BorderLayout.EAST);
     }

@@ -57,10 +57,20 @@ The NFA is built internally as an intermediate step; the primary output is the *
 - **Build / dependencies:** Maven
 - **Testing:** JUnit
 
+## Running
+
+Requires Java 21 or newer.
+
+- **NetBeans:** open the `Code` folder as a Maven project and press *Run* (main class `views.Main`).
+- **Executable jar:** build it with `mvn -f Code/pom.xml package`, then open `Code/target/regex-dfa-visualizer-1.0-SNAPSHOT.jar` with a double click or with `java -jar`. The jar already contains FlatLaf and Gson.
+- **Tests:** `mvn -f Code/pom.xml test`.
+
 ## Documentation
 
 - [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — problem statement, inputs / processes / outputs, functional and non-functional requirements.
 - [`docs/DESIGN.md`](docs/DESIGN.md) — packages, classes, attributes, methods, and the application of inheritance, polymorphism, and interfaces.
+- [`docs/UML.md`](docs/UML.md) — class diagram, by package.
+- [`docs/diagramas/`](docs/diagramas/README.md) — flowcharts of the algorithms and model methods, with an explanation of each one (in Spanish).
 
 ## Team
 

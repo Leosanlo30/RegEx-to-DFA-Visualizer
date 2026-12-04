@@ -3,10 +3,8 @@ package views.table;
 import java.util.Comparator;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;
-import models.Automaton.DFA;
-import models.Automaton.State;
-
-// Tabla de transiciones del AFD: filas = estados, columnas = símbolos del alfabeto.
+import models.automaton.DFA;
+import models.automaton.State;
 
 public class TransitionTableModel extends AbstractTableModel {
 
@@ -55,9 +53,8 @@ public class TransitionTableModel extends AbstractTableModel {
         return target == null ? NO_TRANSITION : target.toString();
     }
 
-    // "→ q0", "* q3" o "→* q0"; los espacios mantienen alineados los nombres
     private String stateLabel(State state) {
-        String initial = state.equals(dfa.getInitial_state()) ? INITIAL_MARK : " ";
+        String initial = state.equals(dfa.getInitialState()) ? INITIAL_MARK : " ";
         String accepting = dfa.isFinal(state) ? FINAL_MARK : " ";
         return initial + accepting + " " + state;
     }

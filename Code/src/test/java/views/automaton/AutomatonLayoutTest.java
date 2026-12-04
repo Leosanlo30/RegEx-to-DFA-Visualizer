@@ -2,18 +2,18 @@ package views.automaton;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import controllers.SampleConverter;
+import controllers.RegexConverter;
 import java.awt.geom.Point2D;
 import java.util.Map;
-import models.Automaton.DFA;
-import models.Automaton.State;
+import models.automaton.DFA;
+import models.automaton.State;
 import org.junit.jupiter.api.Test;
 
 class AutomatonLayoutTest {
 
     @Test
     void compute_placesStatesInLayersByDistanceFromInitial() {
-        DFA dfa = new SampleConverter().convert("(a|b)*abb").minimalDfa();
+        DFA dfa = new RegexConverter().convert("(a|b)*abb").minimalDfa();
 
         Map<State, Point2D> positions = AutomatonLayout.compute(dfa);
 
@@ -25,8 +25,8 @@ class AutomatonLayoutTest {
 
     @Test
     void compute_unreachableStatesGoToAnExtraLayer() {
-        DFA dfa = new SampleConverter().convert("a*b").minimalDfa();
-        dfa.newState(); // q2, sin transiciones que lleguen a él
+        DFA dfa = new RegexConverter().convert("a*b").minimalDfa();
+        dfa.newState();
 
         Map<State, Point2D> positions = AutomatonLayout.compute(dfa);
 
@@ -39,7 +39,7 @@ class AutomatonLayoutTest {
         State q0 = dfa.newState();
         State q1 = dfa.newState();
         State q2 = dfa.newState();
-        dfa.setInitial_state(q0);
+        dfa.setInitialState(q0);
         dfa.addTransition(q0, 'a', q1);
         dfa.addTransition(q0, 'b', q2);
 
